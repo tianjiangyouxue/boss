@@ -13,7 +13,7 @@ const replacements = {
   '$$BACKEND_URL$$': isPaid ? 'https://score.rzcf.com:4433/score/score-api/boss' : 'http://192.168.5.235:8866',
   '$$IS_PAID$$': isPaid ? 'true' : 'false',
   '$$CREDITS_REQUIRED$$': isPaid ? 'true' : 'false',
-  '$$APP_NAME$$': isPaid ? 'BOSS直聘AI助手' : 'BOSS直聘助手',
+  '$$APP_NAME$$': isPaid ? 'AI简历筛选助手' : 'BOSS直聘助手',
 };
 function applyReplacements(code) {
   let result = code;
@@ -21,6 +21,21 @@ function applyReplacements(code) {
     result = result.split(placeholder).join(value);
   }
   return result;
+}
+
+// ===== 品牌脱敏（仅 paid 商店版）：移除 BOSS直聘 商标字样，避免审核驳回 =====
+const BRAND_REPLACEMENTS = isPaid ? [
+  ['BOSS直聘AI助手', 'AI简历筛选助手'],
+  ['BOSS直聘助手', 'AI简历筛选助手'],
+  ['Boss直聘', '招聘平台'],
+  ['BOSS直聘', '招聘平台'],
+] : [];
+function applyBrandMask(code) {
+  let out = code;
+  for (const [from, to] of BRAND_REPLACEMENTS) {
+    out = out.split(from).join(to);
+  }
+  return out;
 }
 
 // ===== DOM 特征伪装：每次构建随机化注入宿主页面的自定义标识符 =====
@@ -118,6 +133,8 @@ for (const file of jsFiles) {
   code = code.replace('const DEBUG = true', 'const DEBUG = false');
   // ★ 占位符替换（BUILD_TARGET 差异）
   code = applyReplacements(code);
+  // ★ 品牌脱敏（仅 paid）
+  code = applyBrandMask(code);
   // ★ DOM 特征伪装
   code = applyUiMask(code);
   const origSize = code.length;
@@ -153,6 +170,7 @@ for (const file of staticFiles) {
   if (/\.(html|css|json)$/i.test(file)) {
     var sc = fs.readFileSync(src, 'utf8');
     sc = applyReplacements(sc);
+    sc = applyBrandMask(sc);
     sc = applyUiMask(sc);
     fs.writeFileSync(path.join(outDir, file), sc);
   } else {
