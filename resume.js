@@ -525,11 +525,7 @@ async function captureShareCardImage(doc) {
     if (otherOpt) {
       otherOpt.click();
       await new Promise(r => setTimeout(r, 1000));
-      const ss = await new Promise((res, rej) => {
-        protectSendMessage({ action: 'captureVisibleTab' }, r => {
-          if (r && r.success) res(r.imageData); else rej(new Error('截图失败'));
-        });
-      });
+      const ss = await captureVisibleTab();
       // 关闭两弹窗
       const cx = document.querySelector('.boss-popup__close i, .boss-popup__close, [class*="close"] i');
       if (cx) { cx.click(); await new Promise(r => setTimeout(r, 300)); }
@@ -631,7 +627,7 @@ async function captureCardOnly(doc) {
     // 4b. 兜底：读不到 img 就截图裁剪弹窗右侧卡片区（含 DPR 修正）
     if(!cardImage){
       try{
-        var ss=await new Promise(function(res,rej){chrome.runtime.sendMessage({action:'captureVisibleTab'},function(r){if(r&&r.success)res(r.imageData);else rej(new Error('截图失败'))});});
+        var ss = await captureVisibleTab();
         var popup=(shareBox||document).querySelector('.right-content')||shareBox||document.querySelector('.boss-popup__content');
         if(popup){var dpr=window.devicePixelRatio||1;var rect=popup.getBoundingClientRect();if(rect.width>150&&rect.height>150){
           var cv=document.createElement('canvas');cv.width=Math.round(rect.width*dpr);cv.height=Math.round(rect.height*dpr);var cxx=cv.getContext('2d');
@@ -687,11 +683,7 @@ async function generateShareLink(doc = document) {
     if (!shareButton) {
       // Canvas 简历无转发按钮 → 直接截整页作为卡片图
       console.log('[分享] 无转发按钮，截取整页作为卡片');
-      const ss = await new Promise((res, rej) => {
-        protectSendMessage({ action: 'captureVisibleTab' }, r => {
-          if (r && r.success) res(r.imageData); else rej(new Error('截图失败'));
-        });
-      });
+      const ss = await captureVisibleTab();
       incDailyShare();
       return { shareLink: null, shareCardImage: ss };
     }
@@ -750,7 +742,7 @@ async function generateShareLink(doc = document) {
       // 兜底截图（DPR 修正）
       if (!cardImage) {
         try {
-          const ss = await new Promise((res, rej) => { protectSendMessage({ action: 'captureVisibleTab' }, r => { if (r && r.success) res(r.imageData); else rej(new Error('截图失败')); }); });
+          const ss = await captureVisibleTab();
           const dpr = window.devicePixelRatio || 1;
           const popup = (activeShareBox||document).querySelector('.right-content') || activeShareBox || document.querySelector('.boss-popup__content');
           if (popup) {
@@ -893,7 +885,17 @@ async function deepseekRequest(body) {
   debugLog('DeepSeek请求: model='+(body.model||'?')+' msgs='+body.messages.length+' userLen='+(body.messages[body.messages.length-1]?.content||'').length);
   return new Promise((resolve, reject) => {
     var t0 = Date.now();
+    var done = false;
+    var timer = setTimeout(function() {
+      if (done) return;
+      done = true;
+      debugLog('DeepSeek超时: 200s');
+      reject(new Error('DeepSeek请求超时（200秒）'));
+    }, 200000);
     protectSendMessage({ action: 'deepseekProxy', body }, response => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
       var dt = Date.now()-t0;
       if (chrome.runtime.lastError) {
         debugLog('DeepSeek失败(扩展): '+chrome.runtime.lastError.message);
@@ -986,8 +988,15 @@ async function saveAnalysisResults() {
   const uniqueResults = Array.from(uniqueMap.values());
   window.resumeManager.analysisResults = uniqueResults;
 
-  // IndexedDB 持久化 — 全量保存（含截图）
-  await window.ResumeDB.saveAll(uniqueResults).catch(e => console.warn('[DB] 全量保存失败:', e));
+  // IndexedDB 持久化 — 全量保存（含截图），加超时防止事务挂起卡死整个流程
+  try {
+    await Promise.race([
+      window.ResumeDB.saveAll(uniqueResults),
+      new Promise(function(_, reject) { setTimeout(function() { reject(new Error('IndexedDB保存超时(20s)')); }, 20000); })
+    ]);
+  } catch (e) {
+    console.warn('[DB] 全量保存失败:', e);
+  }
 }
 
 // 提取简历内容函数
@@ -2368,6 +2377,8 @@ function shouldStopByWorkTime() {
   if (!isStopHourNow()) return false;
   showPanelMsg('⏰ 已到 22:02，自动停止（避免异常行为）');
   isAnalyzing = false;
+  // ★ 重置按钮/清理状态，避免分析已停但按钮一直显示"正在工作"
+  try { if (typeof stopAnalysis === 'function') stopAnalysis(); } catch(e) {}
   return true;
 }
 
@@ -2376,7 +2387,11 @@ async function waitWhileHidden() {
   if (!document.hidden) return;
   showPanelMsg('⏸ 页面不可见，暂停中（请保持 BOSS 标签页在前台）');
   while (document.hidden && isAnalyzing) {
-    if (isStopHourNow()) { isAnalyzing = false; return; }
+    if (isStopHourNow()) {
+      isAnalyzing = false;
+      try { if (typeof stopAnalysis === 'function') stopAnalysis(); } catch(e) {}
+      return;
+    }
     await new Promise(function (r) { setTimeout(r, 1500); });
   }
   if (isAnalyzing) showPanelMsg('▶ 页面已可见，继续');
@@ -6975,15 +6990,28 @@ async function performVisionExtraction(doc, resumeId, apiMode, customApiConfig =
 /**
  * 使用 Chrome 扩展 API 截取整个页面（绕过 tainted canvas 限制）
  */
-async function captureVisibleTab() {
+async function captureVisibleTab(timeoutMs = 8000) {
   return new Promise((resolve, reject) => {
-    chrome.runtime.sendMessage({ action: 'captureVisibleTab' }, response => {
-      if (response && response.success) {
-        resolve(response.imageData);
-      } else {
-        reject(new Error(response?.error || '截图失败'));
-      }
-    });
+    var done = false;
+    var timer = setTimeout(function() {
+      if (done) return;
+      done = true;
+      reject(new Error('截图超时（页面可能不可见/窗口最小化）'));
+    }, timeoutMs);
+    try {
+      chrome.runtime.sendMessage({ action: 'captureVisibleTab' }, response => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        if (response && response.success) {
+          resolve(response.imageData);
+        } else {
+          reject(new Error(response?.error || '截图失败'));
+        }
+      });
+    } catch (e) {
+      if (!done) { done = true; clearTimeout(timer); reject(e); }
+    }
   });
 }
 
