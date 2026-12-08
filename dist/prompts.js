@@ -1,1 +1,137 @@
-const _0x2209d6=_0x5eb9;function _0x5eb9(_0x2f915e,_0x24ed11){_0x2f915e=_0x2f915e-0x1b1;const _0x3075e0=_0x203d();let _0x4f11b7=_0x3075e0[_0x2f915e];if(_0x5eb9['rgqMqe']===undefined){var _0x3aaa1f=function(_0xc7ba7d){const _0x1a6e01='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+/=';let _0x4882b6='',_0xe114d7='';for(let _0x402732=0x0,_0x1b4825,_0xd9d2a,_0x46c6cf=0x0;_0xd9d2a=_0xc7ba7d['charAt'](_0x46c6cf++);~_0xd9d2a&&(_0x1b4825=_0x402732%0x4?_0x1b4825*0x40+_0xd9d2a:_0xd9d2a,_0x402732++%0x4)?_0x4882b6+=String['fromCharCode'](0xff&_0x1b4825>>(-0x2*_0x402732&0x6)):0x0){_0xd9d2a=_0x1a6e01['indexOf'](_0xd9d2a);}for(let _0x50123f=0x0,_0x3944cb=_0x4882b6['length'];_0x50123f<_0x3944cb;_0x50123f++){_0xe114d7+='%'+('00'+_0x4882b6['charCodeAt'](_0x50123f)['toString'](0x10))['slice'](-0x2);}return decodeURIComponent(_0xe114d7);};_0x5eb9['ASugjz']=_0x3aaa1f,_0x5eb9['DeXTRI']={},_0x5eb9['rgqMqe']=!![];}const _0x41c716=_0x3075e0[0x0],_0x203d8d=_0x2f915e+_0x41c716,_0x5eb9e1=_0x5eb9['DeXTRI'][_0x203d8d];return!_0x5eb9e1?(_0x4f11b7=_0x5eb9['ASugjz'](_0x4f11b7),_0x5eb9['DeXTRI'][_0x203d8d]=_0x4f11b7):_0x4f11b7=_0x5eb9e1,_0x4f11b7;}(function(_0x35ea17,_0x34994b){const _0x22e6c9=_0x5eb9,_0x522739=_0x35ea17();while(!![]){try{const _0x556e37=-parseInt(_0x22e6c9(0x244))/0x1+-parseInt(_0x22e6c9(0x222))/0x2+-parseInt(_0x22e6c9(0x26b))/0x3*(parseInt(_0x22e6c9(0x1e4))/0x4)+-parseInt(_0x22e6c9(0x266))/0x5+parseInt(_0x22e6c9(0x1ca))/0x6*(parseInt(_0x22e6c9(0x1d4))/0x7)+parseInt(_0x22e6c9(0x265))/0x8+parseInt(_0x22e6c9(0x1f6))/0x9;if(_0x556e37===_0x34994b)break;else _0x522739['push'](_0x522739['shift']());}catch(_0x1a22e5){_0x522739['push'](_0x522739['shift']());}}}(_0x203d,0xd8b36));const _0x3aaa1f=(function(){let _0x3cb9d6=!![];return function(_0x1a0358,_0x27cade){const _0x2a3b5d=_0x3cb9d6?function(){const _0x6d9058=_0x5eb9;if(_0x27cade){const _0x954617=_0x27cade[_0x6d9058(0x1e9)](_0x1a0358,arguments);return _0x27cade=null,_0x954617;}}:function(){};return _0x3cb9d6=![],_0x2a3b5d;};}()),_0x4f11b7=_0x3aaa1f(this,function(){const _0x24248f=_0x5eb9,_0x53f4e1={'BGQbP':function(_0x5231a4,_0x188029){return _0x5231a4+_0x188029;},'oKaCV':_0x24248f(0x1f5)+_0x24248f(0x241),'eSIqT':function(_0x8cae14){return _0x8cae14();},'boWfn':_0x24248f(0x23b),'BgJRd':_0x24248f(0x1cc),'hFXXz':_0x24248f(0x26f),'iRaxk':_0x24248f(0x24d),'YSQzE':_0x24248f(0x227),'GVgQs':'table'},_0x48a7d3=function(){const _0x10653f=_0x24248f;let _0x4f4207;try{_0x4f4207=Function(_0x53f4e1[_0x10653f(0x245)](_0x53f4e1['BGQbP'](_0x53f4e1[_0x10653f(0x1ce)],_0x10653f(0x1fd)+_0x10653f(0x253)+_0x10653f(0x1f4)+'\x20)'),');'))();}catch(_0x23db1a){_0x4f4207=window;}return _0x4f4207;},_0x147834=_0x53f4e1[_0x24248f(0x249)](_0x48a7d3),_0x4ca13e=_0x147834[_0x24248f(0x228)]=_0x147834[_0x24248f(0x228)]||{},_0x521ec4=[_0x53f4e1[_0x24248f(0x26c)],_0x53f4e1['BgJRd'],_0x53f4e1[_0x24248f(0x23f)],_0x53f4e1[_0x24248f(0x1c6)],_0x53f4e1['YSQzE'],_0x53f4e1[_0x24248f(0x1e8)],_0x24248f(0x210)];for(let _0x54acd4=0x0;_0x54acd4<_0x521ec4[_0x24248f(0x1fc)];_0x54acd4++){const _0x2cfc68=_0x3aaa1f[_0x24248f(0x1f3)+'r'][_0x24248f(0x231)][_0x24248f(0x21b)](_0x3aaa1f),_0xf474d6=_0x521ec4[_0x54acd4],_0x1feac0=_0x4ca13e[_0xf474d6]||_0x2cfc68;_0x2cfc68[_0x24248f(0x1ba)]=_0x3aaa1f[_0x24248f(0x21b)](_0x3aaa1f),_0x2cfc68['toString']=_0x1feac0[_0x24248f(0x1cf)][_0x24248f(0x21b)](_0x1feac0),_0x4ca13e[_0xf474d6]=_0x2cfc68;}});_0x4f11b7();function _0x203d(){const _0x99b0b8=['Dw5KzwzPBMvK','77YA5y6g5y+Y5lIA57UP5PwW5O2U5zkm5A6m5OIq','lL0ScIaGiNn1zW','5lQN5zob57Up55cg','55Qe6k+e5lYW5QIH5P2/','5ywO56YM5zci6kAb5Rgc55Qe5ycz6ycj5lQ65OMn','msiSiclKUQ7NGRKYiIW','5yIg5lUL5lIk77YjcJiUioAVJ+E8UG','lIdLRABLJOBKUi3NRkBLKiJOPOhMSylMIAm','ywX5C2LZiJOGiG','x19WCM90B19F','zuL0zw1Zios4UUw+L+wiHG','nZaTnZNLIiBVVjRKUidOIkZLJlK','5P6e5OIq5PIo57Ug77YACNvSzt0','mtuL77Yj77YA5OQa5PYV5OIq6zw/6l2O','ms4G5OQa5PYV5Qci5yY56ywn5BQM77Yi','6k+e5lU377YA5Pw05l2t5yY56ywn56Il5BQMcG','5BM/5BQMcJmUioMxRUMIMoINO+wgSW','5OIq546h44cb5O6s5zcn562j77YjcI0G','CMvjDgvTCYi6ia','6Ag555UU57Up5y6g77YA5PIV5zcM5PYj55U45ywZ','ic4UlL0ScIaGiG','AvjHEgS','566a5y6g44cccGROR4tKVldNU7tLUQBVVjO','5O2U5lUL5lIk57U05BQM57Uz5yE66k+e5yIg77Ym','5lIoihnJB3jLios4GoIhTa','nZC3nty0D0Tns0Pp','6yEn54k55ywZ5RoO77YAcI0G5Qc45B+d','D2fYBG','5lIt5lI66zsa5zsU57g75Bkx5l2n6k6+6k6H55Qe','B0THq1y','Dg9tDhjPBMC','55sO566a5y6g6k+e5lYW5QIH5P2/','C2nVCMuIoIaXma','5lIL5Qc85QIH5BYp','6k+e5lYW57U05BQM5OIw5yQG5yEp5yIg6Ag577Ym','ndLbyMzxs2q','z2H0CYdLKOWGy29U','y29Uy2vYBNmIoG','5Rgc5yIg5P6q6io95yQBcJqUioMHUq','6k+e5yIglaOGicjZy28','mtdLIiykcUwkOowiHUMHUE+8MGO','57sV5zkm5ywZ57o7572r57UCcJmUia','6io95yQB6k+e5lYW57U05BQM77YAcJeU','6ywn5BQM6lAf5yE66kAb5RgcicSXma','zuL0zw1ZiowqIoIUOEw6La','mowiHUs7PEs4I++8MUs4JEwmUEMfJE+8Jos4Jq','5lIA57UP5PwW5A2x77Yi6zsa5zsU6AkD44cb5A6m','5BQM77YAcJeUios6P+wtGEE7J+MQJa','6l+55zkm5A2M5lMG6io95yQBcJuUia','5lQN5zobl+wkN+IdVqOTios6P+wtGq','ioEUGowoHUETM+MaIEwUMooaGUwpQUACIEwUJa','odCYs0nqC2j0','5lQ644cc6k+36yEn54k56k+e5lYW5ycz6ycj5lQ6','tvbux1rftvbmqq','5BM25O+q5l6B6z2I6k+v6yEn54k56zEU6Aky5BU6','r1zNuxm','yxbWBhK','mY4G5Pwz6ikY6iom5PMV77YA5A2M5y6g','5OMJmtdLIiyknc4G6Akr57Mb','57Up6AQmcI0G5PwW5O2U5yIg5P6q5zkm','5lQN5zob57g75z6l5zkm6kEe5QIHcJiU','5PYj77YjcGROR7FMOlNMJA7KU6xKUiRNU7q','lsdLM6lPMj/NRQhNKiBNU4/PQOZVViJLPOi','idGWltG55yIg77YA6l6d5Aw9','54k55ywZ5RoO77YAcI0G5yw35l2t55Qe','5zcM56YM5zci6kAb5RgccJiUioMHUq','y29UC3rYDwn0BW','CM4GDgHPCYiPka','CMv0DxjUicHMDq','mtm5odGXmtvZuxDXsha','mtuL77Yj77YA5A+56kgm5lIA5zkm5BIc','6Ag555UU57Up6AQmcJuUioE7VowqIa','5OMa5PYj5A2x5Q616yo95B+f6Ag75A2y5zYO','5lIt5lI65lQN5zob57Up55cg5Bkx5l2n6k6+6k6H','cJmUioEuQoAiT+A0NUwVN++8Idi','BgvUz3rO','E30Uy29UC3rYDq','6ywn77Ym5y+V5lUL6icd6jMrcI0GnG','5OQa5PYV5Bkx5l2n','55UU5O6O5yQO77YimtuL77Yj77YA6lEO','77YA5PwW5O2U6AMX5yQO5yAZ562w55Qe6io95yQB','55Qe6zsa5zsU6io95yQB44cccGRPLidLLk4','mZaL77Yj77YA5Qc45B+d5OQa5PYV5PIV','5lUomowiSdhMIjBKU44X5yIWtUEAHa','mc02oEwiHU+8MUwmUEMfJEw6PUI+GW','5l2G5PIV5lIa5lIQ5lIt5lIA55QeieHs','5zY655Qe55cg6kEJcGRPH43NGRNLHBpMS6G','55U45ywZ6kgm5lIA55Qe6zsa5zsU57Up6AQmcG','tvbux1nvrKzjwa','6kEe5yIz77YAcJeUiow/HEMHU+A7Oq','AhrZiJOGwYlKUQ7NGRK','5l2o77Ym5lIn5AsQ5O6O6i2qcI0GnG','qulMTyVOR5xNU4/PQOWklsbd','5Pw05PwWcJmUihnJB3i','6ywn77Ym5BY654oi5O6O6i2q6z2I6k+vcI0','DhjHy2u','6yoO6zEO5y2p6lcd5zkm6Ag555UU566H55cg6io9','5lIn6lAZ6kAb5Rgc55Qe77Ym5Q+p5BcrmEw5Ta','nEwiHGOZlIdLT6xKVzZLUBtPMza','5PIV5zcM56YM5zci6igm5l2n6kAb5RgccJi','5OcN77YimtaL77Yj77YA5BEL5l2C56IZ','5yIgcGROR7FKUkxMOlZMJiNNHAFMOiFLH4y','5O6O6i2qcGROR7FNU5NLH7OGmc0','iUMDOUIVLEw7UUIURUAiLUAuUEI/M+w7UUIURG','5Bcr5lIa6Ag55Qc45B+d5OQa6io977Ym5OMJmq','mJaL77Yj77YA6kgm5lIA5A6I5OI356EV','yMLUza','nc4G5RkF6ycA6kgO6l6+77Yimta','77Ym5lIn6kAb5yYf5zcR5yw25lUw5PAh5A2xcG','5Qc8562B6ycj5QIH5BYp','vevt','cJeUioAkGoIdVEwmUEMfJEw6PU+8MG','iUMHVUIzKEEcUtiIlcaUlG','mty5mZy4ruDSBwni','5yQB6k+e5yIg77Ym5BM25O+q5l6B6z2I6k+v5BU6','ioAvSoAnRUAaNEE7To+8IdiWjE+8Iq','55UU5Asn5P2c5BQM77YimJuL77Yj77YA','mI4GC2nVCMuG5B+f','zxHJzxb0Aw9U','y29UC29Szq','5l2G5PIV5lIa5lIQ6lwe5REX5OQa5PYV6z2I6k+v','jE+8IE+8MUs7JUEUGowoHUs4REs9K+EoSoEAHa','5BQM5zkm5REX5BQMcI0G5BYa5RQq6lsH','5lIt5lI65OQa5PYV5BYa5y+r57g75Bkx5l2n6k6+','ioEUGowoHUIVHos8SowkQEAjI+oaGUIVT+AGUq','y2vYBNmG5PIV5PwW57Ue77Ym','5l2G5PIV5lIa5lIQ6zsa5zsU5zUI6zIF6lsF6lsJ','5yIg5y6F5zUG44cc','ChjVDg90ExbL','77Yi5Q2J5PwW5yQG5yIg44cb6lsF5PwW5OMJ5yIg','5yQBcJuUioIHJos4MUEqHUINO++8Ia','5A6y44cc6k+36yEn54k56k+e5lYW5ycz6ycj5lQ6','6k+M57Ug55Qe5yIg5P6q6k+05PIoiIWk','5yQBcJqUiowTPUs5OoAiKoMvV++8Ia','77Yj77YmCMvHC29UpEwfTW','6lAZ6igm5l2n5O+p6l+W5lIT55Qe5OMa5PYj56gS','6ycA55sO5QIH5P2/','5BQM57Uz5yE66k+e5yIg77Ym5BM26k+05PIo6k+L','Bg9N','mcxVViNVVjRNLkJMIlFNOjtNQBBLKOZPNia','6ycc55sO5lQo5AsN5AsA5PwW5Bkx5l2n55Qe6ycA','w3SICNvSzsi6ia','AezywhO','5OcN6kAb5Rgc5OMn6io95y+k5Qc877YinJa','BMn0Aw9UkcKG','5OQa5PYV55Qe5A6E6zMf5l2/55sO5BM06zMqcG','lsdMNiNOOyZKUjRLPltPG6JLHAZLJ7JNU48','otG3otuZuNPpthnH','qKDryLa','lIdLJ6ROV5tLM54GsLnptG','5ycz6ycj5lQ655Qe5OQa5PYV5Qcil+IdVEwkMW','cGRJGjdPH43OPOhJGjhOR7FKUkxMOlZMJiK','zvnjCvq','iGP9cGRMS6JMHi/VVjOkmq','cIaGiNnJB3jLiG','44cccGRKUQFLK4hOG73LIPVOR4tKVldNU7q','zxjYB3i','5O2U5lUL5lIk57U05BQM57Uz5yE65OQa5PYV6io9','6k+e5lYW5ycz6ycj5lQ655Qe5lQN5zob6io95yQB','5l2G5PIV5lIa5lIQ5lIL5Qc855QeieHs','5l2G5PIV5lIa5lIQ5lQN5zob5Oc755Ur44cc6k+3','6kgm5lIA57Up6AQm77YimJaL77Yj77YA','y3rVCIGICMv0Dq','6lsH54YUcI0G5OQa5PYV5Qci55Qe5BM/','z2vZDgLVBIi6ia','cJqUigHPz2HSAq','5yY56ywn77Ym5BU66k6U6z2I6k+vcI0G','56UV5OIwqUERR+s6P+wtGEE7J+MQJo+8IoAGUq','5zkm5lIt5lIA55U45ywZ5OcNcJqUia','5y+V5lUL5lI656M65PwW57UecJuUia','5y+c5lIo6Ag555UU55Qe5OQa5PYV5REX5BQM5zkm','6io95yQB77YimJaL77Yj77YA5lUo6Ag5','iUIVHowiHUMHUEwqJEENSciSici','kZeW5yIgcI0G5OQa6io95yY5','iN1DlaOGicjHBG','5OQa5PYV5zUI6zIF5zci5l2C57Up6AQmcGO','ioMuGowuRUs4MUE7QE+8IdqWjE+8Iq','5BYp6l+u5zUE6k+e5lYW57Ut5P6C77YAcNS','5AsN5A6I5OI35BYa5y+r5zkm57U05OQK57Up6AQm','mc0XmddLIiBVVjRPNz7LUlJLJlK','mtC0mZC1mM1iuNbmtW','mJu2mZm2nvLqDxzvDq','54wN5lUL5lIliePtt04G5Qc8','5O+q5l6B6k+M57Ug5yIg5P6q44cc','oIaWlteWmoEAHoAvToAvSa','546hcJiUiowUOUAiT+I1HoA6Ko+8Ia','mJG0mu1ZENvIDa','yM9xzM4','u1Ltvevnx1bstW','6kgO6l6+6io95yQBcJuUioEOS+wUMG','Aw5MBW','54YU5OIw5OQa5PYV5y2A5A6IcGROR7FMOlK','5ycz6ycj5lQ66ycc5zci55Qe6zsa5zsU57g75z6l','6k6H55Qe6k+e5lYW5QIH5P2/','icaIAgLNAgXPzW'];_0x203d=function(){return _0x99b0b8;};return _0x203d();}const SYSTEM_PROMPT_TEMPLATES={'default':{'name':_0x2209d6(0x239),'description':_0x2209d6(0x23d)+_0x2209d6(0x1d0),'prompt':_0x2209d6(0x206)+_0x2209d6(0x22d)+'据职位要求分析候选人'+_0x2209d6(0x1c7)+_0x2209d6(0x220)+_0x2209d6(0x247)+_0x2209d6(0x214)+'.\x20工作经验：相关行'+'业和岗位的工作年限\x0a'+_0x2209d6(0x1ea)+_0x2209d6(0x259)+_0x2209d6(0x1c4)+_0x2209d6(0x1f8)+_0x2209d6(0x1c0)+'\x0a评分标准：\x0a-\x209'+_0x2209d6(0x264)+_0x2209d6(0x20f)+_0x2209d6(0x1f0)+_0x2209d6(0x257)+_0x2209d6(0x1bc)+_0x2209d6(0x1fe)+_0x2209d6(0x205)+_0x2209d6(0x20c)+_0x2209d6(0x1de)+_0x2209d6(0x217)+'100\x20分的评分，并'+_0x2209d6(0x268)},'strict':{'name':_0x2209d6(0x1d2),'description':'对候选人要求更高的严'+_0x2209d6(0x21e),'prompt':_0x2209d6(0x250)+_0x2209d6(0x1e3)+_0x2209d6(0x1b5)+'能获得高分。\x0a\x0a评估'+_0x2209d6(0x20a)+_0x2209d6(0x238)+_0x2209d6(0x240)+_0x2209d6(0x1b7)+_0x2209d6(0x219)+_0x2209d6(0x213)+_0x2209d6(0x212)+_0x2209d6(0x1eb)+'跳槽（3年内换3份以'+'上工作）扣20分\x0a5'+_0x2209d6(0x1b8)+_0x2209d6(0x1d9)+_0x2209d6(0x243)+'验\x20+10分\x0a-\x20有'+'相关项目负责人经验\x20'+_0x2209d6(0x25e)+_0x2209d6(0x1dc)+_0x2209d6(0x216)+'评分，并说明扣分/加'+_0x2209d6(0x230)},'tech':{'name':_0x2209d6(0x1ff),'description':_0x2209d6(0x22c)+_0x2209d6(0x272),'prompt':_0x2209d6(0x229)+_0x2209d6(0x234)+'的技术能力。\x0a\x0a技术'+'评估维度（权重）：\x0a'+_0x2209d6(0x1bf)+_0x2209d6(0x203)+_0x2209d6(0x1f2)+_0x2209d6(0x225)+_0x2209d6(0x25b)+_0x2209d6(0x1c1)+_0x2209d6(0x25c)+'目经历中体现的技术能'+_0x2209d6(0x236)+_0x2209d6(0x1be)+_0x2209d6(0x1e1)+'团队协作（10%）：'+_0x2209d6(0x260)+_0x2209d6(0x1cb)+_0x2209d6(0x242)+'-\x20项目中的具体技术'+_0x2209d6(0x254)+_0x2209d6(0x22b)+_0x2209d6(0x270)+_0x2209d6(0x24e)+_0x2209d6(0x223)+'议。'},'sales':{'name':'销售岗位','description':_0x2209d6(0x1cd)+'评估模板','prompt':_0x2209d6(0x22f)+_0x2209d6(0x1e5)+_0x2209d6(0x202)+_0x2209d6(0x1db)+_0x2209d6(0x261)+_0x2209d6(0x1b1)+_0x2209d6(0x26a)+_0x2209d6(0x21a)+_0x2209d6(0x1da)+_0x2209d6(0x252)+_0x2209d6(0x208)+_0x2209d6(0x21c)+_0x2209d6(0x22a)+_0x2209d6(0x26e)+_0x2209d6(0x215)+'定性和职业规划\x0a\x0a重'+_0x2209d6(0x1f1)+_0x2209d6(0x1df)+_0x2209d6(0x1c2)+_0x2209d6(0x263)+'\x0a-\x20行业资源积累\x0a'+_0x2209d6(0x1ef)+_0x2209d6(0x1ee)+_0x2209d6(0x23a)+_0x2209d6(0x271)+'。'},'product':{'name':_0x2209d6(0x1b3),'description':_0x2209d6(0x1fa)+_0x2209d6(0x1b4),'prompt':_0x2209d6(0x251)+_0x2209d6(0x24f)+_0x2209d6(0x24c)+_0x2209d6(0x1e0)+'（30%）：负责过的'+_0x2209d6(0x1ed)+_0x2209d6(0x224)+_0x2209d6(0x201)+_0x2209d6(0x1fb)+_0x2209d6(0x23c)+_0x2209d6(0x1d7)+_0x2209d6(0x200)+_0x2209d6(0x211)+_0x2209d6(0x233)+_0x2209d6(0x1f7)+_0x2209d6(0x207)+'：\x0a-\x20完整负责过的'+_0x2209d6(0x1e2)+_0x2209d6(0x204)+_0x2209d6(0x1ec)+_0x2209d6(0x20d)+_0x2209d6(0x258)+'据岗位要求）\x0a\x0a请根'+_0x2209d6(0x1c8)+_0x2209d6(0x1e7)+'议。'}},SYSTEM_PROMPT_SUFFIX=_0x2209d6(0x248)+_0x2209d6(0x267)+_0x2209d6(0x262)+_0x2209d6(0x24b)+_0x2209d6(0x269)+_0x2209d6(0x1d8)+_0x2209d6(0x1c3)+_0x2209d6(0x23e)+_0x2209d6(0x25d)+_0x2209d6(0x1d1)+',\x20\x22reason\x22'+':\x20\x22得分/扣分依据'+_0x2209d6(0x25f)+_0x2209d6(0x1b9)+_0x2209d6(0x235)+_0x2209d6(0x273)+_0x2209d6(0x20b)+_0x2209d6(0x1b6)+_0x2209d6(0x1c5)+_0x2209d6(0x1d6)+'\x20[\x22顾虑点1\x22,\x20'+_0x2209d6(0x221)+_0x2209d6(0x1b2)+_0x2209d6(0x255)+_0x2209d6(0x218)+_0x2209d6(0x24a)+_0x2209d6(0x246)+_0x2209d6(0x21d)+_0x2209d6(0x226)+'须是\x200-100\x20的'+_0x2209d6(0x20e)+_0x2209d6(0x1bb)+_0x2209d6(0x1bd)+_0x2209d6(0x1d3)+'score=该项得分'+_0x2209d6(0x232)+_0x2209d6(0x237)+'体依据；各\x20scor'+_0x2209d6(0x1dd)+_0x2209d6(0x1c9)+_0x2209d6(0x256)+_0x2209d6(0x1d5)+_0x2209d6(0x22e)+_0x2209d6(0x25a)+_0x2209d6(0x1f9);typeof window!==_0x2209d6(0x274)&&(window['SYSTEM_PRO'+_0x2209d6(0x1e6)+_0x2209d6(0x21f)]=SYSTEM_PROMPT_TEMPLATES,window[_0x2209d6(0x26d)+_0x2209d6(0x209)]=SYSTEM_PROMPT_SUFFIX);
+/**
+ * 系统提示词模板
+ * 用于自定义 API 模式下的简历评估
+ */
+
+const SYSTEM_PROMPT_TEMPLATES = {
+    default: {
+        name: '通用模板',
+        description: '适用于大多数岗位的通用简历评估模板',
+        prompt: `你是一个专业的 HR 简历评估助手。请根据职位要求分析候选人简历。
+
+评估维度：
+1. 技能匹配度：候选人的技术栈/能力是否符合职位要求
+2. 工作经验：相关行业和岗位的工作年限
+3. 教育背景：学历和专业相关性
+4. 项目经历：是否有相关项目经验
+5. 综合评价：整体匹配程度
+
+评分标准：
+- 90-100分：非常匹配，强烈推荐面试
+- 80-89分：较好匹配，建议面试
+- 70-79分：一般匹配，可以考虑
+- 60-69分：匹配度较低，不太推荐
+- 60分以下：不匹配，不推荐
+
+请给出 0-100 分的评分，并提供详细分析。`
+    },
+
+    strict: {
+        name: '严格模式',
+        description: '对候选人要求更高的严格筛选模式',
+        prompt: `你是一个严格的 HR 简历筛选官。只有完全符合要求的候选人才能获得高分。
+
+评估规则：
+1. 必须满足职位描述中的所有硬性要求才能及格（60分以上）
+2. 每缺少一项核心技能，扣15分
+3. 工作年限不足要求的，每少1年扣10分
+4. 频繁跳槽（3年内换3份以上工作）扣20分
+5. 学历不符合要求扣10分
+
+加分项：
+- 有行业头部公司经验 +10分
+- 有相关项目负责人经验 +10分
+- 技能匹配度超出要求 +10分
+
+请严格按照标准评分，并说明扣分/加分原因。`
+    },
+
+    tech: {
+        name: '技术岗位',
+        description: '专为技术开发类岗位设计的评估模板',
+        prompt: `你是一个资深技术面试官。请重点评估候选人的技术能力。
+
+技术评估维度（权重）：
+1. 技术栈匹配度（30%）：核心技术是否符合要求
+2. 项目复杂度（25%）：参与项目的技术深度和广度
+3. 问题解决能力（20%）：从项目经历中体现的技术能力
+4. 学习成长（15%）：技术成长轨迹和学习能力
+5. 团队协作（10%）：技术团队合作经验
+
+重点关注：
+- 核心技术的实际使用年限
+- 项目中的具体技术贡献
+- 技术栈的广度和深度
+- 开源贡献或技术博客
+
+请根据以上维度给出技术能力评分，并提供面试建议。`
+    },
+
+    sales: {
+        name: '销售岗位',
+        description: '专为销售类岗位设计的评估模板',
+        prompt: `你是一个销售团队负责人。请重点评估候选人的销售能力。
+
+销售能力评估维度：
+1. 销售业绩（40%）：历史业绩数据和完成率
+2. 客户资源（20%）：行业客户积累和关系网络
+3. 行业经验（20%）：相关行业的销售经验
+4. 沟通表达（10%）：从简历中体现的表达能力
+5. 稳定性（10%）：工作稳定性和职业规划
+
+重点关注：
+- 具体的业绩数字（销售额、完成率、排名等）
+- 大客户开发和维护经验
+- 行业资源积累
+- 团队管理经验（如有）
+
+请根据以上维度给出评分，并说明该候选人适合的销售类型。`
+    },
+
+    product: {
+        name: '产品经理',
+        description: '专为产品经理岗位设计的评估模板',
+        prompt: `你是一个产品总监。请评估候选人的产品能力。
+
+产品能力评估维度：
+1. 产品经验（30%）：负责过的产品类型和规模
+2. 数据思维（20%）：数据驱动决策的能力
+3. 用户洞察（20%）：用户研究和需求分析能力
+4. 项目推动（15%）：跨部门协调和项目管理能力
+5. 行业理解（15%）：对行业和市场的理解
+
+重点关注：
+- 完整负责过的产品/功能
+- 产品从0到1或从1到N的经验
+- 数据分析和AB测试经验
+- C端或B端产品经验（根据岗位要求）
+
+请根据以上维度给出评分，并提供面试重点问题建议。`
+    }
+};
+
+// 默认的系统提示词后缀（确保返回 JSON 格式）
+const SYSTEM_PROMPT_SUFFIX = `
+
+【重要】请严格按照以下 JSON 格式返回评估结果：
+{
+  "score": 0-100的整数评分,
+  "scoreItems": [{"rule": "评分项名称", "score": 10, "reason": "得分/扣分依据"}],
+  "analysis": "详细的分析说明",
+  "highlights": ["亮点1", "亮点2", ...],
+  "concerns": ["顾虑点1", "顾虑点2", ...],
+  "suggestion": "面试建议或改进建议"
+}
+
+注意：
+1. 只返回 JSON，不要包含其他文字
+2. score 必须是 0-100 的整数
+3. scoreItems 为得分构成明细：rule=评估维度或加减分项，score=该项得分（正数加分、负数扣分），reason=具体依据；各 scoreItems 合计应与 score 一致
+4. highlights 和 concerns 是数组，可以为空数组
+5. 所有字段都必须存在`;
+
+// 导出模板供其他文件使用
+if (typeof window !== 'undefined') {
+    window.SYSTEM_PROMPT_TEMPLATES = SYSTEM_PROMPT_TEMPLATES;
+    window.SYSTEM_PROMPT_SUFFIX = SYSTEM_PROMPT_SUFFIX;
+}

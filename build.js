@@ -60,7 +60,7 @@ function makeUiMaskPairs() {
   // 长名优先，避免前缀误伤（如 hr-panel 吃掉 hr-panel-header）
   return Object.keys(map).sort((a, b) => b.length - a.length).map(k => [k, map[k]]);
 }
-const uiMaskPairs = makeUiMaskPairs();
+const uiMaskPairs = isPaid ? [] : makeUiMaskPairs();
 let uiMaskHits = 0;
 function applyUiMask(code) {
   let out = code;
@@ -121,7 +121,7 @@ const options = {
   reservedStrings: ['AI读简历', '仅显示达标简历', '下载HTML', '导出Excel', '清空结果', '保存设置', '立即开始']
 };
 
-console.log('Obfuscating...');
+console.log(isPaid ? 'Store build: NO obfuscation (Chrome policy)' : 'Obfuscating...');
 let totalOrig = 0, totalObf = 0;
 
 for (const file of jsFiles) {
@@ -141,10 +141,11 @@ for (const file of jsFiles) {
   totalOrig += origSize;
 
   // background.js 是 Service Worker，不能用 window/dom 混淆
-  if (file === 'background.js') {
-    fs.writeFileSync(path.join(outDir, file), code); // 写入已替换占位符的版本
+  // ★ paid(商店版) 一律不混淆：Chrome 商店「代码可读性要求」明确禁止混淆代码
+  if (file === 'background.js' || isPaid) {
+    fs.writeFileSync(path.join(outDir, file), code);
     totalObf += origSize;
-    console.log(`  ${file}: ${(origSize/1024).toFixed(0)}KB (copy, no obfuscate)`);
+    console.log(`  ${file}: ${(origSize/1024).toFixed(0)}KB (copy, ${file === 'background.js' ? 'service worker' : 'store: no obfuscation'})`);
     continue;
   }
 
@@ -163,6 +164,26 @@ for (const file of jsFiles) {
   console.log(`  ${file}: ${(origSize/1024).toFixed(0)}KB → ${(obfSize/1024).toFixed(0)}KB`);
 }
 
+// ★ 商店版权限精简：源码 manifest 保留免费版所需的全部权限，
+//    仅 paid 构建时产出最小权限集（移除内网地址、scripting、<all_urls>）
+function trimPaidManifest(jsonText) {
+  let m;
+  try { m = JSON.parse(jsonText); } catch (e) { return jsonText; }
+
+  // 内部版专用权限 / 冗余权限
+  m.permissions = (m.permissions || []).filter(p => p !== 'scripting');
+
+  // 只保留商店版真正需要的 4 个域名（<all_urls> 是深入审核的根因）
+  m.host_permissions = [
+    'https://*.zhipin.com/*',
+    'https://score.rzcf.com:4433/*',
+    'https://paddleocr.aistudio-app.com/*',
+    'https://api.yourocrservice.com/*'
+  ];
+
+  return JSON.stringify(m, null, 2);
+}
+
 // Copy static files (apply replacements for HTML/CSS/JSON)
 for (const file of staticFiles) {
   const src = path.join(srcDir, file);
@@ -172,6 +193,10 @@ for (const file of staticFiles) {
     sc = applyReplacements(sc);
     sc = applyBrandMask(sc);
     sc = applyUiMask(sc);
+    // ★ 商店版：权限精简
+    if (isPaid && file === 'manifest.json') {
+      sc = trimPaidManifest(sc);
+    }
     fs.writeFileSync(path.join(outDir, file), sc);
   } else {
     fs.copyFileSync(src, path.join(outDir, file));
