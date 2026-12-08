@@ -1,3 +1,13 @@
+// ★ 规避 risk-detection 99003：window 上的插件属性一律定义为不可枚举
+function _expose(name, value) {
+  try {
+    Object.defineProperty(window, name, {
+      value: value, enumerable: false, configurable: true, writable: true
+    });
+  } catch (e) { window[name] = value; }
+  return value;
+}
+
 // HTML模板
 const templates = {
   // 主容器模板
@@ -680,11 +690,14 @@ const templates = {
   }
 };
 
+// 面板图标（内联 data URI，避免暴露 chrome-extension:// 资源）
+templates.PANEL_ICON_DATA_URI = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAE8klEQVR4nO2cyW4TQRCGeyy/AEg8AEp8JosdB+ViiZ28AJDAG4BAIS/AMQ4X3gCQuLIGLhx8yAo2cGc9g4Abp0iNbGQU2/Gs3dVV3f9njaIk45lxV/Vf1VXjiRbu/FEW0TYPHhCRrQOXtTZqIxjcDtqWQ5QNHQeGp0WbcoRyQdPB8MIdIa8CwPCeOEKeHADG54vO6gSlHCcAvNE2QgAM72lISJMEwvgeh4SyjrcvjO+5ExRdBgLhxCWBcA1/0FkdAMb3D522DgDjB5QPZK0DAAtsnppRrhhOAjH7XaHdqAAUwDGbp93N/uE6AGa/Y0dYeN0hVwHUATjhYAr2QwBmvwO2zswqh/RsDgXghEMFAAzYOkuvCKZvCgUFobZHVwHgAQ7YPldVDNAIAYFT6s1/bIp8DOKUgfA6km4IARbYOV+L/T+lTbAM5AjhnDT1zSCQwM6FWq59T756q2wCB2Bi9LTHMO0Q7OsA7bUjSgr7rYr1cxx0iPmXb/xVACmG3ycw+jh2L84N/J7HIVgmge2mDON3KTc+KhcOMb9RfPazVABJxk9yiOrq797P3cXBmerS4MNEM7d/stGATvOo8o3Z1V8jf9tbrMe+p76xp6hgGQK8QhO9JydsegGddf9m/7jPVX9BN8OTgAJQkGFG15/TOgcbBQBuQDOIgCzNHermHJ92sM/o0W3u2W7qfW1uCAGMGOsUFkESSEFahXOghKVuzOHw8hk95lV7upNqv7hX++ZSoXGHAvigAAXmD3IAwXRuLRc+BhyACbUng+GAyhFK3RtCOGw+o2M+d/XxduI+h23DRs877uzawWlptT87O3ejOqF8ITpx/TuL6ffh3jERxs/jBFM3fihTvFu5mrjPzN2HqY8nTgE4GL9/HVRKkMbo4/ZPcgb0AggoWueYvvtg5G/vV64l7tM/u1e9AC7xt5HlOijGK6RegGsnaDBwwun1cTM+G2IrgRyMkBrLYzzdzO8MIhUAmAPNIAJsNdCmmvcLH19sCBCF5nt8hADhTK39U4G8QAEoYKyyKAQJKATZBCEgcMSGAIqeQMNUrYHxGItUAKqGUItJ48km7J8Q4tooLQNdP85jLFIBgDnQDaTIA1x3WtENDKDhFFodQJJxNOMxFrsMFIVWbEESGDhQgMAVQGwOIAnNeIwRAgIHIYACvgIABQgdsQpgsifQsF1TYDzGIm8KNd0QalluMGnGL3FJoC1jtQJo/XoVAkShFVvEKYCteN0Q1FsI+oaQvrEkJYGa8RiLez5A6DNWhR4CgFmQBFLANwKgGURB1joHJVAACvjaHzlA6EABAlcA3BASeA6AZWDgIARQwFcAoAChAwUIXAGQBBKAJDAFleVvykcqzD8XQkDA8s9uGVhZ4j1bfPw80cTlL+x89NOj40o6k1e+KgmwUgBpg+fD9bNUAKlqMCnI8H2iiUu8HQDYBXWAwMEyMHBYJoGA1gEiwvMBXkQivxgCzIEQEDhIAgOnrwDIA8KjZ3MoQOAcLAR1PQIZYRj8V3wkgYEzHAKgAv4zkO9BAQLnsEIQVMBfRlZ74xQAy0L/ONSmcSEATuAPY22JOkDgJN0QgnxAPrFKnkYB4ARyiUw9Jq5/IFQKZZA6f8taB0BiyJ9MNspzQwhCAl8iqieFIiTwIrcyF10GwhHcEnF5VjAcgZaI68Oihy8MqwY742qMv5fGJJx0bS6cAAAAAElFTkSuQmCC';
+
 // 将模板导出到全局作用域
-window.templates = templates; 
+_expose('templates', templates); 
 
 // 初始化过滤功能
-window.initQualifiedFilter = function() {
+_expose('initQualifiedFilter', function() {
   console.log('初始化过滤功能');
   const filterCheckbox = document.querySelector('.qualified-filter');
   
@@ -764,10 +777,10 @@ window.initQualifiedFilter = function() {
     // 初始执行一次过滤
     updateFilter();
   }
-};
+});
 
 // 修改展开折叠功能的初始化函数
-window.initExpandButtons = function() {
+_expose('initExpandButtons', function() {
   document.querySelectorAll('.result-item').forEach(item => {
     if (!item.hasListener) {
       item.hasListener = true;
@@ -792,7 +805,7 @@ window.initExpandButtons = function() {
   
   // 确保过滤功能被初始化
   window.initQualifiedFilter();
-}; 
+});
 
 function setupEventListeners(container) {
   console.log('开始设置事件监听');

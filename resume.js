@@ -2,7 +2,18 @@
 // 全局变量
 const DEBUG = true; // 打包时 build.js 替换为 false
 let analyzedResumeIds = new Set();
-window.tabId = null;
+// ★ 规避 risk-detection 99003：window 上的插件属性一律定义为不可枚举
+// Object.keys(window) 看不到不可枚举属性，但读取/调用完全正常
+function _expose(name, value) {
+  try {
+    Object.defineProperty(window, name, {
+      value: value, enumerable: false, configurable: true, writable: true
+    });
+  } catch (e) { window[name] = value; }
+  return value;
+}
+
+_expose('tabId', null);
 
 // ★ 全局 protectSendMessage：扩展热更新后页面未刷新 → sendMessage 抛错 → 提示 F5
 var _extDead = false;
@@ -28,7 +39,7 @@ function protectSendMessage(msg, callback) {
 }
 
 // ====== 每日用量限制 ======
-const DAILY_BROWSE_LIMIT = 100;
+const DAILY_BROWSE_LIMIT = 60;
 const DAILY_SHARE_LIMIT = 100;
 
 function todayKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate(); }
@@ -94,9 +105,18 @@ async function checkTrialRemaining() {
 
 // 在面板显示提示
 let _panelMsgCount = 0;
+// 面板已移出 document（Shadow DOM 隔离），通过 content.js 暴露的引用访问
+function _panelRoot() {
+  try {
+    if (typeof getPanelElement === 'function') return getPanelElement();
+  } catch (e) {}
+  return document.getElementById('hr-panel-unique');
+}
 function showPanelMsg(msg) {
   _panelMsgCount++;
-  const el = document.querySelector('#hr-panel-unique #errorContainer, #ai-resume-container-unique #errorContainer');
+  const root = _panelRoot();
+  if (!root) return;
+  const el = root.querySelector('#errorContainer');
   if (!el) return;
   const msgEl = el.querySelector('#errorMessage');
   if (msgEl) { msgEl.textContent = '[' + _panelMsgCount + '] ' + msg; el.classList.add('show'); }
@@ -105,26 +125,28 @@ function showPanelMsg(msg) {
 // ★ 多行调试日志（追加到 debugLog 区域）
 var _debugLines = [];
 function debugLog(msg) {
-  var el = document.querySelector('#hr-panel-unique #debugLog');
+  var el = _panelRoot();
   if (!el) return;
+  var box = el.querySelector('#debugLog');
+  if (!box) return;
   var t = new Date().toTimeString().substring(0,8);
   _debugLines.push('['+t+'] '+msg);
   if (_debugLines.length > 50) _debugLines.shift();
-  el.textContent = _debugLines.join('\n');
-  el.style.display = 'block';
-  el.scrollTop = el.scrollHeight;
+  box.textContent = _debugLines.join('\n');
+  box.style.display = 'block';
+  box.scrollTop = box.scrollHeight;
 }
 // 清空调试日志
 function debugLogClear() {
   _debugLines = [];
-  var el = document.querySelector('#hr-panel-unique #debugLog');
-  if (el) { el.textContent = ''; el.style.display = 'none'; }
+  var el = _panelRoot();
+  if (el) { var box = el.querySelector('#debugLog'); if (box) { box.textContent = ''; box.style.display = 'none'; } }
 }
 
 // 初始化获取 tabId
 chrome.runtime.sendMessage({ type: 'GET_TAB_ID' }, response => {
   if (response && response.tabId) {
-    window.tabId = response.tabId;
+    _expose('tabId', response.tabId);
     console.log('Resume helper initialized with tabId:', window.tabId);
   }
 });
@@ -479,8 +501,8 @@ function formatVueDataToResult(data, resumeId) {
 
 // 将新函数添加到全局
 if (typeof window !== 'undefined') {
-  window.extractFullResumeContent = extractFullResumeContent;
-  window.formatVueDataToResult = formatVueDataToResult;
+  _expose('extractFullResumeContent', extractFullResumeContent);
+  _expose('formatVueDataToResult', formatVueDataToResult);
 }
 
 // API 配置
@@ -832,7 +854,7 @@ async function generateShareLink(doc = document) {
 
 
 // 在文件开头添加初始化代码
-window.resumeManager = window.resumeManager || {
+_expose('resumeManager', window.resumeManager || {
   analysisResults: [],
   analyzedResumeIds: new Set(),
   extractSearchPageResumeContent,
@@ -871,7 +893,7 @@ window.resumeManager = window.resumeManager || {
   checkTrialRemaining,
   // 新增：完整简历内容提取函数
   extractFullResumeContent
-};
+});
 
 // 添加获取模型设置的函数
 function getModel() {
@@ -2372,6 +2394,31 @@ async function maybeTakeHumanBreak() {
   await humanDelay(sec * 1000, sec * 1000);
 }
 
+// ★ 打断"打开→OCR→关闭"的固定序列
+// 真人操作有多种分支：只看不操作、多停留、滚一下再走、直接关掉。
+// 每次处理简历前随机走一个分支，避免时序完全一致。
+async function maybeBreakSequence() {
+  var r = Math.random();
+  if (r < 0.10) {
+    // 只看不评：随机停留后跳过这份
+    showPanelMsg('👀 浏览中...');
+    await humanDelay(3000, 12000);
+    return { skip: true };
+  }
+  if (r < 0.28) {
+    // 多停留一会儿（像在细看简历）
+    await humanDelay(4000, 15000);
+  } else if (r < 0.40) {
+    // 滚动一下页面（模拟翻看）
+    try {
+      var se = document.scrollingElement || document.documentElement;
+      se.scrollBy({ top: 150 + Math.random() * 400, behavior: 'smooth' });
+      await humanDelay(900, 2200);
+    } catch (e) {}
+  }
+  return { skip: false };
+}
+
 // 到停止时段则中断分析
 function shouldStopByWorkTime() {
   if (!isStopHourNow()) return false;
@@ -2412,6 +2459,32 @@ async function humanGuard() {
   if (shouldStopByWorkTime()) return true;
   await waitWhileHidden();
   return false;
+}
+
+// ★ 达标动作随机化：真人不会每份达标都三连发（收藏+打招呼+转发）
+// 按概率决定动作组合，并限制"单份全做"的频率，降低行为序列的机器特征
+var _fullActionBurst = 0;
+function pickPostActions(opts) {
+  var r = Math.random();
+  var fav = false, greet = false;
+  if (opts.wantFavorite && opts.wantGreet) {
+    // 大部分情况只做其中一个
+    if (r < 0.45) fav = true;
+    else if (r < 0.80) greet = true;
+    else if (r < 0.93) { fav = true; greet = true; }
+    // 剩下 7% 什么都不做（真人也会只看看不操作）
+  } else if (opts.wantFavorite) {
+    fav = r < 0.85;
+  } else if (opts.wantGreet) {
+    greet = r < 0.5;
+  }
+  // 连续多份都做全套时，强制打散
+  if (fav && greet) {
+    if (++_fullActionBurst > 2) { if (Math.random() < 0.5) greet = false; else fav = false; }
+  } else {
+    _fullActionBurst = Math.max(0, _fullActionBurst - 1);
+  }
+  return { favorite: fav, greet: greet };
 }
 
 // 创建分析状态显示元素
@@ -2521,7 +2594,13 @@ function createAnalysisStatusElement() {
   resultContainer.className = 'result-container';
   statusElement.appendChild(resultContainer);
 
-  document.body.appendChild(statusElement);
+  // ★ 状态条并入已隔离的面板宿主（不直接挂 body，规避 risk-detection 99001）
+  var _panelHost = (function () {
+    try { if (typeof getPanelElement === 'function') return getPanelElement(); } catch (e) {}
+    return null;
+  })();
+  if (_panelHost) { _panelHost.appendChild(statusElement); }
+  else { document.body.appendChild(statusElement); }
 
   // 添加拖动和最小化功能
   enhanceAnalysisStatusElement(statusElement);
@@ -2651,8 +2730,9 @@ function updateAnalysisStatus(element, message, isComplete = false, isError = fa
 
 // 显示错误提示
 function showError(message) {
-  const errorContainer = document.getElementById('errorContainer');
-  const errorMessage = document.getElementById('errorMessage');
+  const root = _panelRoot() || document;
+  const errorContainer = root.querySelector('#errorContainer');
+  const errorMessage = root.querySelector('#errorMessage');
 
   if (errorContainer && errorMessage) {
     errorMessage.textContent = message;
@@ -3599,6 +3679,12 @@ async function handleSearchPageAnalysis(button) {
       try {
         console.log(`准备处理新简历 ${resumeId}...`);
 
+        // ★ 随机打断固定操作序列（偶尔只看不评 / 多停留 / 滚动翻看）
+        if ((await maybeBreakSequence()).skip) {
+          console.log(`浏览后跳过 ${resumeId}`);
+          continue;
+        }
+
         await closeAllResumeDialogs(document);
         await closeInterferingPopups(document);
         await closeInterferingPopups(document);
@@ -3693,14 +3779,16 @@ async function handleSearchPageAnalysis(button) {
               console.log(`简历 ${resumeId} 分数 (${score}) 达标 (阈值 ${threshold})`);
               if (!isAnalyzing) return;
 
-              const shouldAutoFavorite = await window.resumeManager.getAutoFavoriteSetting();
-              if (shouldAutoFavorite) {
+              const _acts = pickPostActions({
+                wantFavorite: await window.resumeManager.getAutoFavoriteSetting(),
+                wantGreet: await window.resumeManager.getAutoGreetSetting()
+              });
+              if (_acts.favorite) {
                 console.log(`执行自动收藏简历 ${resumeId}`);
                 await window.resumeManager.favoriteResume(document);
               }
 
-              const shouldAutoGreet = await window.resumeManager.getAutoGreetSetting();
-              if (shouldAutoGreet) {
+              if (_acts.greet) {
                 console.log(`执行自动联系Ta (简历 ${resumeId})`);
                 const greetOk = await window.resumeManager.sendGreeting(document, resumeId);
                 if (!greetOk) {
@@ -3954,6 +4042,9 @@ async function handleChatPageAnalysis(button) {
         console.log(`正在处理简历 ${resumeId}...`);
         newResumeFound = true;
 
+        // ★ 随机打断固定操作序列
+        if ((await maybeBreakSequence()).skip) { console.log(`浏览后跳过 ${resumeId}`); continue; }
+
         // ★ 先检查次数，用完直接跳过（不开弹窗，不浪费操作）
         var trialRemCard = await checkTrialRemaining();
         if (trialRemCard <= 0) { showPanelMsg('次数已用完'); isAnalyzing = false; return; }
@@ -4152,9 +4243,11 @@ async function handleChatPageAnalysis(button) {
             console.log('分数达标');
             if (!isAnalyzing) return;
 
-            // 检查是否需要自动收藏
-            const shouldAutoFavorite = await window.resumeManager.getAutoFavoriteSetting();
-            if (shouldAutoFavorite) {
+            const _acts = pickPostActions({
+              wantFavorite: await window.resumeManager.getAutoFavoriteSetting(),
+              wantGreet: await window.resumeManager.getAutoGreetSetting()
+            });
+            if (_acts.favorite) {
               console.log('执行自动收藏');
               try {
                 const favoriteResult = await window.resumeManager.favoriteResume();
@@ -4164,9 +4257,7 @@ async function handleChatPageAnalysis(button) {
               }
             }
 
-            // 检查是否需要自动联系Ta
-            const shouldAutoGreet = await window.resumeManager.getAutoGreetSetting();
-            if (shouldAutoGreet) {
+            if (_acts.greet) {
               console.log('执行自动联系Ta');
               const greetOk = await window.resumeManager.sendGreeting(document, resumeId);
               if (!greetOk) {
@@ -5124,6 +5215,9 @@ async function handleRecommendPageAnalysis(button) {
         newResumeFound = true;
         allCurrentCardsProcessed = false;
 
+        // ★ 随机打断固定操作序列
+        if ((await maybeBreakSequence()).skip) { console.log(`浏览后跳过 ${resumeId}`); continue; }
+
         // 在打开新简历前，先强力关闭所有可能残留的简历弹窗（验证真的关掉）
         await window.resumeManager.forceCloseResumeDialog([document, iframeDoc], 5);
         await closeInterferingPopups(document);
@@ -5231,9 +5325,11 @@ async function handleRecommendPageAnalysis(button) {
             console.log('分数达标');
             if (!isAnalyzing) return;
 
-            // 检查是否需要自动收藏
-            const shouldAutoFavorite = await window.resumeManager.getAutoFavoriteSetting();
-            if (shouldAutoFavorite) {
+            const _acts = pickPostActions({
+              wantFavorite: await window.resumeManager.getAutoFavoriteSetting(),
+              wantGreet: await window.resumeManager.getAutoGreetSetting()
+            });
+            if (_acts.favorite) {
               console.log('执行自动收藏');
               try {
                 const favoriteResult = await window.resumeManager.favoriteResume(iframeDoc);
@@ -5243,9 +5339,7 @@ async function handleRecommendPageAnalysis(button) {
               }
             }
 
-            // 检查是否需要自动联系Ta
-            const shouldAutoGreet = await window.resumeManager.getAutoGreetSetting();
-            if (shouldAutoGreet) {
+            if (_acts.greet) {
               console.log('执行自动联系Ta');
               const greetOk = await window.resumeManager.sendGreeting(document, resumeId);
               if (!greetOk) {
@@ -6162,12 +6256,14 @@ async function waitForResumeDetailReady(doc = document, timeout = 12000, targetR
 }
 
 // 向页面添加样式
+var _analysisStylesInjected = false;
 function injectAnalysisStyles() {
+  if (_analysisStylesInjected) return;
+  _analysisStylesInjected = true;
   if (document.getElementById('ai-analysis-styles')) return;
 
-  const style = document.createElement('style');
-  style.id = 'ai-analysis-styles';
-  style.textContent = `
+  // ★ 用 CSSOM 注入，不留 DOM 节点（规避 risk-detection 99001）
+  var _css = `
     .ai-analysis-status {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
       animation: fadeIn 0.3s ease;
@@ -6277,7 +6373,9 @@ function injectAnalysisStyles() {
     }
   `;
 
-  document.head.appendChild(style);
+  // ★ 复用 content.js 的 CSSOM 注入（不留 DOM 节点）
+  if (typeof injectStyleSheet === 'function') injectStyleSheet(_css, 'ai-analysis-styles');
+  else { var st = document.createElement('style'); st.id = 'ai-analysis-styles'; st.textContent = _css; document.head.appendChild(st); }
 }
 
 // 修改初始化代码，添加样式注入
@@ -7736,365 +7834,6 @@ function cropImage(dataUrl, x, y, w, h) {
   });
 }
 
-// 强制在iframe中注入处理WebAssembly错误的代码
-async function handleWebAssemblyError(iframeDoc) {
-  try {
-    const script = iframeDoc.createElement('script');
-    script.textContent = `
-      // 捕获并处理WebAssembly错误
-      window.addEventListener('error', function(e) {
-        if (e.message && e.message.includes('WebAssembly')) {
-          console.log('捕获到WebAssembly错误，尝试修复...');
-          
-          // 等待一段时间后尝试重新初始化
-          setTimeout(() => {
-            // 触发可能重新初始化WebAssembly的操作
-            const event = new Event('resize');
-            window.dispatchEvent(event);
-          }, 1000);
-        }
-      });
-    `;
-    iframeDoc.head.appendChild(script);
-    console.log('已注入WebAssembly错误处理代码');
-  } catch (e) {
-    console.error('注入错误处理代码失败:', e);
-  }
-}
-
-
-// 添加此函数来注入Canvas捕获脚本
-async function injectCanvasCaptureScript(iframeDoc) {
-  try {
-    console.log('开始注入Canvas捕获脚本...');
-
-    // 创建脚本元素
-    const script = iframeDoc.createElement('script');
-    script.textContent = `
-    (function() {
-      'use strict';
-    
-      console.log("Canvas Capture Extension: Content script injected.");
-    
-      const drawingOperations = []; // 存储 Canvas 绘图操作的数组
-      const methodsToHook = [
-        'fillRect', 'strokeRect', 'fillText', 'strokeText', 'beginPath', 
-        'moveTo', 'lineTo', 'closePath', 'fill', 'stroke', 'drawImage', 'clearRect',
-        // ...其他方法...
-      ];
-    
-      // 检查 CanvasRenderingContext2D 是否存在
-      if (typeof CanvasRenderingContext2D !== 'undefined') {
-        methodsToHook.forEach(methodName => {
-          if (CanvasRenderingContext2D.prototype[methodName]) {
-            const originalMethod = CanvasRenderingContext2D.prototype[methodName];
-    
-            CanvasRenderingContext2D.prototype[methodName] = function(...args) {
-              // 特别注意fillText方法，它包含显示的文本
-              if (methodName === 'fillText' || methodName === 'strokeText') {
-                console.log('Canvas文本内容:', args[0], '位置:', args[1], args[2]);
-              }
-              
-              drawingOperations.push({
-                method: methodName,
-                arguments: Array.from(args)
-              });
-    
-              return originalMethod.apply(this, args);
-            };
-          }
-        });
-      }
-    
-      // 将捕获的操作暴露到window对象
-      window.getCanvasOperations = function() {
-        return drawingOperations;
-      };
-      
-      // 添加提取文本内容的函数
-      window.extractCanvasText = function() {
-        const textContent = [];
-        drawingOperations.forEach(op => {
-          if (op.method === 'fillText' || op.method === 'strokeText') {
-            if (op.arguments[0] && typeof op.arguments[0] === 'string') {
-              textContent.push({
-                text: op.arguments[0],
-                x: op.arguments[1],
-                y: op.arguments[2]
-              });
-            }
-          }
-        });
-        return textContent;
-      };
-    
-      console.log("Canvas捕获脚本注入完成。使用window.extractCanvasText()获取文本内容。");
-    })();
-    `;
-
-    // 将脚本添加到iframe文档中
-    iframeDoc.head.appendChild(script);
-    console.log('Canvas捕获脚本注入成功');
-
-    // 等待脚本执行完成
-    await new Promise(resolve => setTimeout(resolve, 1000));
-
-    return true;
-  } catch (e) {
-    console.error('注入Canvas捕获脚本时出错:', e);
-    return false;
-  }
-}
-
-// 添加函数来获取Canvas中的文本内容
-async function extractTextFromCanvasOperations(iframe) {
-  try {
-    const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
-    const canvas = iframeDoc.querySelector('canvas');
-
-    if (!canvas) {
-      console.warn('未找到Canvas元素');
-      return null;
-    }
-
-    // 确保extractCanvasText函数存在
-    if (typeof iframe.contentWindow.extractCanvasText !== 'function') {
-      console.warn('extractCanvasText函数未找到，可能脚本注入失败');
-      return null;
-    }
-
-    // 清理之前的操作记录
-    if (typeof iframe.contentWindow.clearCanvasTextOperations === 'function') {
-      iframe.contentWindow.clearCanvasTextOperations();
-    }
-
-    // 等待一段时间确保Canvas完全渲染
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    // 提取文本操作
-    const textOperations = iframe.contentWindow.extractCanvasText(canvas);
-
-    if (!textOperations || textOperations.length === 0) {
-      console.warn('未找到任何文本操作');
-      return null;
-    }
-
-    console.log(`找到 ${textOperations.length} 个文本操作`);
-
-    // 按y坐标分组
-    const groupedText = groupTextByPosition(textOperations);
-
-    // 格式化文本内容
-    const formattedText = formatTextContent(groupedText);
-
-    if (formattedText) {
-      console.log(`提取的文本长度: ${formattedText.length}`);
-      return formattedText;
-    }
-
-    return null;
-  } catch (error) {
-    console.error('从Canvas操作提取文本失败:', error);
-    return null;
-  }
-}
-
-function groupTextByPosition(textOperations) {
-  // 按y坐标分组，允许5像素的误差
-  const groups = {};
-  const tolerance = 5;
-
-  textOperations.forEach(op => {
-    const y = Math.round(op.y / tolerance) * tolerance;
-    if (!groups[y]) {
-      groups[y] = [];
-    }
-    groups[y].push(op);
-  });
-
-  // 对每个组内的文本按x坐标排序
-  Object.values(groups).forEach(group => {
-    group.sort((a, b) => a.x - b.x);
-  });
-
-  return groups;
-}
-
-function formatTextContent(groupedText) {
-  try {
-    // 获取所有y坐标并排序
-    const yPositions = Object.keys(groupedText).map(Number).sort((a, b) => a - b);
-
-    // 合并文本，处理行间距
-    let lastY = null;
-    let result = '';
-
-    yPositions.forEach(y => {
-      const line = groupedText[y].map(op => op.text).join(' ').trim();
-      if (!line) return;
-
-      if (lastY !== null) {
-        // 如果行间距大于50像素，添加额外的换行
-        const gap = y - lastY;
-        if (gap > 50) {
-          result += '\n\n';
-        } else {
-          result += '\n';
-        }
-      }
-
-      result += line;
-      lastY = y;
-    });
-
-    return result.trim();
-  } catch (error) {
-    console.error('格式化文本内容时出错:', error);
-    return null;
-  }
-}
-
-// 获取元素的xpath
-function getXPath(element) {
-  // 首先尝试查找包含data-jid的a标签
-  const link = element.querySelector('a[data-jid]');
-  if (link) {
-    const jid = link.getAttribute('data-jid');
-    // 使用data-jid属性构建XPath
-    return `//a[@data-jid='${jid}']`;
-  }
-
-  // 如果找不到data-jid，则返回null
-  console.warn('未找到data-jid属性，无法生成唯一XPath');
-  return null;
-}
-
-// 注入增强的Canvas捕获脚本
-async function injectEnhancedCanvasCaptureScript(iframeDoc) {
-  try {
-    console.log('开始注入增强的Canvas捕获脚本...');
-
-    // 创建并注入脚本
-    const script = iframeDoc.createElement('script');
-    script.textContent = `
-      (function() {
-        // 存储原始的Canvas方法
-        const originalGetContext = HTMLCanvasElement.prototype.getContext;
-        const originalToDataURL = HTMLCanvasElement.prototype.toDataURL;
-        
-        // 重写getContext方法
-        HTMLCanvasElement.prototype.getContext = function() {
-          const context = originalGetContext.apply(this, arguments);
-          if (context && !this.enhanced) {
-            this.enhanced = true;
-            
-            // 存储所有文本操作
-            if (!window.canvasTextOperations) {
-              window.canvasTextOperations = [];
-            }
-            
-            // 拦截fillText和strokeText
-            const originalFillText = context.fillText;
-            const originalStrokeText = context.strokeText;
-            
-            context.fillText = function(text, x, y) {
-              window.canvasTextOperations.push({
-                text,
-                x,
-                y,
-                type: 'fillText',
-                style: {
-                  font: this.font,
-                  fillStyle: this.fillStyle
-                }
-              });
-              return originalFillText.apply(this, arguments);
-            };
-            
-            context.strokeText = function(text, x, y) {
-              window.canvasTextOperations.push({
-                text,
-                x,
-                y,
-                type: 'strokeText',
-                style: {
-                  font: this.font,
-                  strokeStyle: this.strokeStyle
-                }
-              });
-              return originalStrokeText.apply(this, arguments);
-            };
-          }
-          return context;
-        };
-        
-        // 添加提取文本的方法
-        window.extractCanvasText = function(canvas) {
-          if (!canvas) {
-            console.error('Canvas元素未找到');
-            return null;
-          }
-          
-          // 尝试强制重绘以捕获所有文本
-          const ctx = canvas.getContext('2d');
-          if (ctx) {
-            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            ctx.putImageData(imageData, 0, 0);
-          }
-          
-          // 返回捕获的文本操作
-          return window.canvasTextOperations || [];
-        };
-        
-        // 添加清理方法
-        window.clearCanvasTextOperations = function() {
-          window.canvasTextOperations = [];
-        };
-        
-        // 处理WebAssembly MIME类型问题
-        const originalFetch = window.fetch;
-        window.fetch = async function(...args) {
-          const response = await originalFetch.apply(this, args);
-          if (args[0] && args[0].endsWith('.wasm')) {
-            // 创建新的Response对象，设置正确的MIME类型
-            return new Response(response.body, {
-              headers: {
-                'Content-Type': 'application/wasm',
-                ...response.headers
-              }
-            });
-          }
-          return response;
-        };
-      })();
-    `;
-
-    // 注入脚本
-    iframeDoc.head.appendChild(script);
-
-    // 等待脚本执行
-    await new Promise(resolve => setTimeout(resolve, 1000));
-
-    // 验证脚本注入
-    const canvasElements = iframeDoc.getElementsByTagName('canvas');
-    for (const canvas of canvasElements) {
-      canvas.setAttribute('crossorigin', 'anonymous');
-
-      // 尝试预加载图像内容
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        ctx.putImageData(imageData, 0, 0);
-      }
-    }
-
-    console.log('增强的Canvas捕获脚本注入成功');
-    return true;
-  } catch (error) {
-    console.error('注入增强的Canvas捕获脚本失败:', error);
-    return false;
-  }
-}
 
 // 优化从Canvas操作中提取文本的函数
 async function extractTextFromCanvasOperations(iframe) {

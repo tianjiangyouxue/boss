@@ -1,3 +1,13 @@
+// ★ 规避 risk-detection 99003：window 上的插件属性一律定义为不可枚举
+function _expose(name, value) {
+  try {
+    Object.defineProperty(window, name, {
+      value: value, enumerable: false, configurable: true, writable: true
+    });
+  } catch (e) { window[name] = value; }
+  return value;
+}
+
 // IndexedDB 简历数据库
 (function() {
   const DB_NAME = 'hr_resume_db';
@@ -34,7 +44,7 @@
     });
   }
 
-  window.ResumeDB = {
+  _expose('ResumeDB', {
     // 保存一条结果（有则更新）
     async save(result) {
       const db = await openDB();
@@ -224,5 +234,5 @@
         req.onerror = function() { reject(req.error); };
       });
     }
-  };
+  });
 })();

@@ -1,12 +1,22 @@
+// ★ 规避 risk-detection 99003：window 上的插件属性一律定义为不可枚举
+function _expose(name, value) {
+  try {
+    Object.defineProperty(window, name, {
+      value: value, enumerable: false, configurable: true, writable: true
+    });
+  } catch (e) { window[name] = value; }
+  return value;
+}
+
 // API配置
-window.API_CONFIG = {
+_expose('API_CONFIG', {
   development: {
     baseUrl: 'http://localhost:8787',
   },
   production: {
     baseUrl: 'https://api.hrassistent.online',
   }
-};
+});
 
 // 不再需要导入语句，因为所有变量和函数都是全局的
 
@@ -44,7 +54,7 @@ chrome.runtime.sendMessage({ type: 'GET_TAB_ID' }, (response) => {
   
   if (response && response.tabId) {
     tabId = response.tabId;
-    window.tabId = tabId;
+    _expose('tabId', tabId);
     console.log('成功获取tabId:', tabId);
   } else {
     console.error('获取tabId失败: 响应无效', response);
@@ -52,7 +62,7 @@ chrome.runtime.sendMessage({ type: 'GET_TAB_ID' }, (response) => {
 });
 
 // 导出获取tabId的方法
-window.getTabId = () => tabId;
+_expose('getTabId', () => tabId);
 
 // 添加初始化标志和结果持久化标志
 let isInitialized = false;
@@ -80,10 +90,27 @@ const flashStyle = `
   animation: highlight-border 1s ease-in-out 3;
 }`;
 
+// ★ 注入样式但不留 <style> 节点（规避 risk-detection 99001 DOM 注入检测）
+// adoptedStyleSheets 属于 CSSOM，不产生任何 DOM 节点，MutationObserver 看不到
+function injectStyleSheet(css, id) {
+  try {
+    if (document.adoptedStyleSheets && typeof CSSStyleSheet === 'function') {
+      var sheet = new CSSStyleSheet();
+      sheet.replaceSync(css);
+      document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
+      return sheet;
+    }
+  } catch (e) {}
+  // 回退：无 declarative 支持时仍用 style 标签
+  var el = document.createElement('style');
+  if (id) el.id = id;
+  el.textContent = css;
+  document.head.appendChild(el);
+  return el;
+}
+
 // 添加样式到页面
-const styleElement = document.createElement('style');
-styleElement.textContent = flashStyle;
-document.head.appendChild(styleElement);
+injectStyleSheet(flashStyle, null);
 
 // 简化的初始化函数
 async function init() {
@@ -101,7 +128,7 @@ async function init() {
 
   try {
     // 如果已经存在容器，直接返回
-    const existingContainer = document.getElementById(CONTAINER_ID);
+    const existingContainer = getPanelElement();
     if (existingContainer) {
       console.log('容器已存在，跳过创建');
       return existingContainer;
@@ -114,14 +141,7 @@ async function init() {
       container.remove();
     });
 
-    // 检查是否已加载样式表
-    if (!document.querySelector('link[href*="styles.css"]')) {
-      console.log('添加样式表');
-      const styleLink = document.createElement('link');
-      styleLink.rel = 'stylesheet';
-      styleLink.href = chrome.runtime.getURL('styles.css');
-      document.head.appendChild(styleLink);
-    }
+    // 样式由 manifest content_scripts 自动注入（已移除 web_accessible_resources 以降低可探测性）
 
     // 加载用户配置
     // 确保 API 模式为自定义，并写入默认配置
@@ -206,7 +226,7 @@ function setupObserver() {
 
     // 设置新的超时，延迟处理DOM变化
     initializationTimeout = setTimeout(async () => {
-      const container = document.getElementById(CONTAINER_ID);
+      const container = getPanelElement();
       
       if (!container) {
         // 容器不存在，重新初始化
@@ -219,8 +239,8 @@ function setupObserver() {
         // 减少日志刷屏：只有首次检测到为空时才 log
         if ((!resultsList || resultsList.children.length === 0) && !window._resultsListEmptyLogged) {
           console.log('检测到结果列表为空');
-          window._resultsListEmptyLogged = true;
-          setTimeout(() => { window._resultsListEmptyLogged = false; }, 5000); // 5秒冷却
+          _expose('_resultsListEmptyLogged', true);
+          setTimeout(() => { _expose('_resultsListEmptyLogged', false); }, 5000); // 5秒冷却
           await updateResultsDisplay();
         }
       }
@@ -249,21 +269,60 @@ if (document.readyState === 'loading') {
 }
 
 // 修改添加按钮函数
+// 面板已移入独立容器，document 下不再可见；统一通过引用访问
+let panelContainerRef = null;
+function getPanelElement() {
+  if (panelContainerRef && panelContainerRef.isConnected) return panelContainerRef;
+  if (panelContainerRef) return panelContainerRef;
+  try {
+    if (window.__panelRoot) return window.__panelRoot;
+  } catch (e) {}
+  return null;
+}
+
+// ★ 性能埋点规避：把插件面板移出文档树
+// BOSS 的 Warlock 埋点用 event.composedPath() 取点击元素的完整祖先链并上报 ele_selector，
+// 面板若挂在 document.body 下，会把插件自有节点路径一并上报。
+// 移到 detached 容器后，composedPath 只能到 ShadowRoot，无法触达插件节点。
+function detachPanelFromDocument(container) {
+  if (!container || container.__detachedHost) return container.__detachedHost || null;
+  try {
+    var host = document.createElement('div');
+    host.style.cssText = 'all:initial;position:fixed;z-index:2147483000;top:0;left:0;width:0;height:0;';
+    host.setAttribute('aria-hidden', 'true');
+    host.setAttribute('data-panel-host', '1');
+    var root = host.attachShadow({ mode: 'closed' });
+    document.documentElement.appendChild(host);
+    root.appendChild(container);
+    container.__detachedHost = host;
+    host.__panelRoot = container;
+    panelContainerRef = container;
+    try { _expose('__panelRoot', container); } catch (e) {}
+    return host;
+  } catch (e) {
+    console.warn('面板脱离文档失败，回退到 body:', e && e.message);
+    document.body.appendChild(container);
+    panelContainerRef = container;
+    try { _expose('__panelRoot', container); } catch (e) {}
+    return null;
+  }
+}
+
 function addAIButton() {
   // 如果已经存在，直接返回
-  const existingContainer = document.getElementById(CONTAINER_ID);
+  const existingContainer = getPanelElement();
   if (existingContainer) {
     return existingContainer;
   }
 
-  const iconUrl = chrome.runtime.getURL('images/icon.png');
-  console.log('使用图标URL:', iconUrl);
+  // ★ 图标内联为 data URI（不再暴露 chrome-extension:// 资源，避免被页面探测）
+  var iconUrl = (window.templates && window.templates.PANEL_ICON_DATA_URI) || '';
 
   const container = document.createElement('div');
   container.className = 'hr-panel';
   container.id = CONTAINER_ID;  // 添加唯一ID
   container.innerHTML = window.templates.container(iconUrl);
-  document.body.appendChild(container);
+  detachPanelFromDocument(container);
   console.log('已添加AI助手容器');
 
   // 添加折叠按钮事件监听
@@ -539,7 +598,7 @@ function setupEventListeners(container) {
     collapseButton.hasClickListener = true;
     collapseButton.addEventListener('click', (e) => {
       e.stopPropagation(); // 阻止事件冒泡
-      const container = document.querySelector('.hr-panel');
+      const container = getPanelElement();
       if (container) {
         container.classList.toggle('collapsed');
         console.log('切换收缩状态:', container.classList.contains('collapsed'));
@@ -639,7 +698,7 @@ function setupEventListeners(container) {
 
 // 修改更新结果显示函数
 async function updateResultsDisplay() {
-  const container = document.getElementById(CONTAINER_ID);
+  const container = getPanelElement();
   if (!container) {
     console.log('未找到AI助手容器，跳过更新显示');
     return;
@@ -914,14 +973,29 @@ async function updateResultsDisplay() {
           return;
         }
         
-        // 检查是否已存在样式元素
-        let styleElement = targetDoc.querySelector('#highlight-style');
-        if (!styleElement) {
-          styleElement = targetDoc.createElement('style');
+        // ★ 高亮样式用 CSSOM 注入到目标文档（不留 DOM 节点，规避 99001）
+        var hdoc = targetDoc;
+        try {
+          if (hdoc.defaultView && hdoc.defaultView.CSSStyleSheet && hdoc.defaultView.document !== hdoc) {
+            var hsheet = new (hdoc.defaultView.CSSStyleSheet)();
+            hsheet.replaceSync(highlightStyle);
+            hdoc.adoptedStyleSheets = hdoc.adoptedStyleSheets.concat(hsheet);
+          } else if (hdoc.adoptedStyleSheets) {
+            var hsheet2 = new CSSStyleSheet();
+            hsheet2.replaceSync(highlightStyle);
+            hdoc.adoptedStyleSheets = hdoc.adoptedStyleSheets.concat(hsheet2);
+          } else {
+            var styleElement = hdoc.createElement('style');
+            styleElement.id = 'highlight-style';
+            styleElement.textContent = highlightStyle;
+            hdoc.head.appendChild(styleElement);
+          }
+        } catch (e) {
+          var styleElement = hdoc.createElement('style');
           styleElement.id = 'highlight-style';
-          targetDoc.head.appendChild(styleElement);
+          styleElement.textContent = highlightStyle;
+          hdoc.head.appendChild(styleElement);
         }
-        styleElement.textContent = highlightStyle;
         
         // 移除其他元素的高亮效果
         const highlightedElements = targetDoc.querySelectorAll('.highlight-element');
@@ -990,11 +1064,11 @@ async function forceRefreshDisplay() {
 // 修改下载结果函数
 // 取当前面板筛选条件下的结果（日期+达标），挂 window 供 templates.js 复用
 function getFilteredResults(scoreThreshold) {
-window.getFilteredResults = getFilteredResults;
+_expose('getFilteredResults', getFilteredResults);
   if (scoreThreshold === undefined) scoreThreshold = 80;
   var results = window.resumeManager.analysisResults || [];
   if (!results.length) return [];
-  var container = document.getElementById(CONTAINER_ID);
+  var container = getPanelElement();
   var showQualified = container?.querySelector('.qualified-filter')?.checked || false;
   var dateVal = container?.querySelector('.date-filter')?.value || 'today';
 
@@ -1119,7 +1193,7 @@ async function downloadAllResumes() {
 
   const toDownload = getFilteredResults(scoreThreshold);
   const allCount = (window.resumeManager.analysisResults || []).length;
-  var container = document.getElementById(CONTAINER_ID);
+  var container = getPanelElement();
   var showQualified = container?.querySelector('.qualified-filter')?.checked || false;
   var dateVal = container?.querySelector('.date-filter')?.value || 'today';
   var dateLabel = dateVal === 'today' ? '今天' : dateVal === 'yesterday' ? '昨天' : dateVal === '7days' ? '近7天' : dateVal === '30days' ? '近30天' : '全部';
@@ -1218,7 +1292,7 @@ function getDeviceFingerprint() {
     return 'dev_' + (h >>> 0).toString(16);
   } catch(e) { return 'dev_fallback'; }
 }
-window.getDeviceFingerprint = getDeviceFingerprint;
+_expose('getDeviceFingerprint', getDeviceFingerprint);
 
 // Pro 版：试用检查（后端记录次数，前端不存）
 async function checkProActivation() {
@@ -1248,7 +1322,7 @@ async function checkProActivation() {
       }
     }
 
-    var container = document.getElementById('errorContainer');
+    var container = (getPanelElement()||document).querySelector('#errorContainer');
     if (container) {
       var msg = container.querySelector('#errorMessage');
       if (msg) {
@@ -1267,7 +1341,7 @@ async function checkProActivation() {
 }
 
 // Pro 版：每次分析消耗1次试用（后端记录，防篡改）
-async function consumeTrial() { window.consumeTrial = consumeTrial;
+async function consumeTrial() { _expose('consumeTrial', consumeTrial);
   if (!('$$IS_PAID$$' === 'true')) return;
   try {
     var actResult = await new Promise(function(r) { chrome.storage.local.get(['pro_activated'], r); });
@@ -1339,9 +1413,9 @@ async function acquireAutomationLock() {
     }
     await chrome.storage.local.set({ analysisLock: { tabId: tabId, at: Date.now() } });
     if (window._lockHeartbeat) clearInterval(window._lockHeartbeat);
-    window._lockHeartbeat = setInterval(function () {
+    _expose('_lockHeartbeat', setInterval(function () {
       if (typeof heartbeatAnalysisLock === 'function') heartbeatAnalysisLock();
-    }, 30000);
+    }, 30000));
     return true;
   } catch (e) {
     return true; // storage 异常不阻塞使用
@@ -1350,7 +1424,7 @@ async function acquireAutomationLock() {
 
 function releaseAutomationLock() {
   try {
-    if (window._lockHeartbeat) { clearInterval(window._lockHeartbeat); window._lockHeartbeat = null; }
+    if (window._lockHeartbeat) { clearInterval(window._lockHeartbeat); _expose('_lockHeartbeat', null); }
     chrome.storage.local.get(['analysisLock'], function (r) {
       if (r && r.analysisLock && r.analysisLock.tabId === tabId) chrome.storage.local.remove('analysisLock');
     });
@@ -1918,16 +1992,14 @@ function waitForElementInIframe(doc, selector, timeout = 10000) {
 }
 
 function initializeUI() {
-  // 创建并添加样式
-  const styleSheet = document.createElement('style');
-  styleSheet.textContent = styles;
-  document.head.appendChild(styleSheet);
+  // 创建并添加样式（CSSOM 注入，不留 DOM 节点）
+  injectStyleSheet(styles, null);
 
   // 创建主容器
   const container = document.createElement('div');
   container.className = 'hr-panel';
   container.innerHTML = template;
-  document.body.appendChild(container);
+  detachPanelFromDocument(container);
 
   // 初始化收缩按钮事件
   const collapseButton = container.querySelector('.collapse-button');
@@ -1941,7 +2013,7 @@ function initializeUI() {
   });
 
   // 初始化错误容器事件
-  const errorContainer = document.getElementById('errorContainer');
+  const errorContainer = (getPanelElement()||document).querySelector('#errorContainer');
   const closeBtn = errorContainer.querySelector('.close-btn');
   closeBtn.addEventListener('click', () => {
     errorContainer.classList.remove('show');
@@ -1956,7 +2028,7 @@ function initializeUI() {
 
 // 显示错误信息函数
 function showError(message) {
-  const errorContainer = document.getElementById('errorContainer');
+  const errorContainer = (getPanelElement()||document).querySelector('#errorContainer');
   const errorMessage = document.getElementById('errorMessage');
   
   if (errorContainer && errorMessage) {
@@ -1977,7 +2049,7 @@ async function handleMessage(request, sender, sendResponse) {
     analysisLock = true;
     
     // 显示工作状态
-    const container = document.querySelector('.hr-panel');
+    const container = getPanelElement();
     if (container) {
       container.classList.remove('collapsed');
     }
