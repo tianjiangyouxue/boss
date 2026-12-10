@@ -117,7 +117,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
   if (request.action === 'paddleLocal') {
     // 代理本地 PaddleOCR (绕过 HTTPS 混合内容限制)
-    fetch('https://score.rzcf.com:4433/score/score-api/boss/ocr', {
+    fetch('http://192.168.5.235:8866/ocr', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ image: request.b64 })
@@ -130,7 +130,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
   if (request.action === 'deepseekProxy') {
     // 代理 DeepSeek 调用 — API key 只存在于后端
-    fetch('https://score.rzcf.com:4433/score/score-api/boss/deepseek/proxy', {
+    fetch('http://192.168.5.235:8866/deepseek/proxy', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(request.body)
@@ -144,7 +144,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'trialProxy') {
     // 代理试用请求（绕过 HTTPS 混合内容限制），body.action 决定具体端点
     var action = (request.body && request.body.action) || 'claim';
-    var url = 'https://score.rzcf.com:4433/score/score-api/boss/trial/' + action;
+    var url = 'http://192.168.5.235:8866/trial/' + action;
     fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

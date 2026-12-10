@@ -487,7 +487,7 @@ function setupEventListeners(container) {
         if (isAnalyzing) { isAnalyzing = false; chatDownloadBtn.textContent = '💾 下载简历附件'; return; }
         if (!window.location.pathname.includes('/web/chat/index')) { alert('请在沟通页面使用'); return; }
         if (!(await acquireAutomationLock())) return;
-        isAnalyzing = true; chatDownloadBtn.textContent = '■ 停止';
+        isAnalyzing = true; if (typeof resetSessionTimer === 'function') resetSessionTimer(); chatDownloadBtn.textContent = '■ 停止';
         try { await window.resumeManager.handleChatResumeDownload(); }
         catch(e) { console.error(e); }
         finally { isAnalyzing = false; chatDownloadBtn.textContent = '💾 下载简历附件'; releaseAutomationLock(); }
@@ -508,6 +508,7 @@ function setupEventListeners(container) {
       }
       if (!(await acquireAutomationLock())) return;
       isAnalyzing = true;
+      if (typeof resetSessionTimer === 'function') resetSessionTimer();
       chatCollectBtn.textContent = '■ 停止';
       chatCollectBtn.style.background = '#ff4d4f';
       try {
@@ -1527,6 +1528,8 @@ async function startAIAnalysis() {
   if (!(await acquireAutomationLock())) return;
 
   isAnalyzing = true;
+  // 重置连续工作计时（45 分钟后强制休息）
+  if (typeof resetSessionTimer === 'function') resetSessionTimer();
 
   try {
     // 收费版：检查积分，不足则阻止

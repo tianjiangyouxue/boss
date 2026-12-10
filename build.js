@@ -13,7 +13,7 @@ const replacements = {
   '$$BACKEND_URL$$': isPaid ? 'https://score.rzcf.com:4433/score/score-api/boss' : 'http://192.168.5.235:8866',
   '$$IS_PAID$$': isPaid ? 'true' : 'false',
   '$$CREDITS_REQUIRED$$': isPaid ? 'true' : 'false',
-  '$$APP_NAME$$': isPaid ? 'AI简历筛选助手' : 'BOSS直聘助手',
+  '$$APP_NAME$$': isPaid ? 'BOSS直聘AI助手稳定版' : 'BOSS直聘助手',
 };
 function applyReplacements(code) {
   let result = code;
@@ -23,13 +23,8 @@ function applyReplacements(code) {
   return result;
 }
 
-// ===== 品牌脱敏（仅 paid 商店版）：移除 BOSS直聘 商标字样，避免审核驳回 =====
-const BRAND_REPLACEMENTS = isPaid ? [
-  ['BOSS直聘AI助手', 'AI简历筛选助手'],
-  ['BOSS直聘助手', 'AI简历筛选助手'],
-  ['Boss直聘', '招聘平台'],
-  ['BOSS直聘', '招聘平台'],
-] : [];
+// ===== 品牌脱敏（已按用户要求关闭：标题使用品牌名，UI 文案保持与标题一致）=====
+const BRAND_REPLACEMENTS = [];
 function applyBrandMask(code) {
   let out = code;
   for (const [from, to] of BRAND_REPLACEMENTS) {
@@ -85,6 +80,7 @@ console.log('  CREDITS_REQUIRED =', replacements['$$CREDITS_REQUIRED$$']);
 
 const jsFiles = [
   'background.js',
+  'hw_click.js',
   'db.js',
   'content.js',
   'popup.js',
@@ -170,15 +166,21 @@ function trimPaidManifest(jsonText) {
   let m;
   try { m = JSON.parse(jsonText); } catch (e) { return jsonText; }
 
-  // 内部版专用权限 / 冗余权限
-  m.permissions = (m.permissions || []).filter(p => p !== 'scripting');
+  // ★ 商店版只保留真正必需的权限
+  //  - scripting: 全项目未使用
+  //  - tabs: 未使用需要它的 API（tabs.sendMessage 靠 host_permissions 即可；
+  //          captureVisibleTab 由用户点击触发，activeTab 已足够）
+  var PAID_DROP_PERMS = ['scripting', 'tabs'];
+  m.permissions = (m.permissions || []).filter(p => !PAID_DROP_PERMS.includes(p));
 
-  // 只保留商店版真正需要的 4 个域名（<all_urls> 是深入审核的根因）
+  // 只保留商店版真正需要的 2 个域名：
+  //  - *.zhipin.com        : content script 运行域 + tabs.sendMessage
+  //  - score.rzcf.com:4433 : AI 评分后端（所有 OCR/AI 请求均经此后端代理）
+  // 已移除：paddleocr.aistudio-app.com / api.yourocrservice.com
+  //   这两个是 background.js 里从未被调用的备用 OCR 处理分支（死代码）
   m.host_permissions = [
     'https://*.zhipin.com/*',
-    'https://score.rzcf.com:4433/*',
-    'https://paddleocr.aistudio-app.com/*',
-    'https://api.yourocrservice.com/*'
+    'https://score.rzcf.com:4433/*'
   ];
 
   return JSON.stringify(m, null, 2);

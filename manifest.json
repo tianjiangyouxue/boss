@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "$$APP_NAME$$",
-  "version": "0.2.2",
+  "version": "0.2.4",
   "description": "AI 批量筛选简历，自动评分、收藏、打招呼、附件下载，支持推荐/搜索页面，提升招聘筛选效率",
   "permissions": [
     "scripting",
@@ -15,7 +15,8 @@
     "https://zhipin.com/*",
     "https://score.rzcf.com:4433/*",
     "http://192.168.5.235:8088/*",
-    "http://192.168.5.235:8866/*"
+    "http://192.168.5.235:8866/*",
+    "http://127.0.0.1:18732/*"
   ],
   "icons": {
     "128": "images/icon.png"
@@ -30,6 +31,7 @@
         "https://www.zhipin.com/*"
       ],
       "js": [
+        "hw_click.js",
         "db.js",
         "resume.js",
         "templates.js",

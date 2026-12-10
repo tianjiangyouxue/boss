@@ -175,6 +175,7 @@
       <li><a href="#s10">数据与隐私</a></li>
       <li><a href="#s11">更新记录</a></li>
       <li><a href="#s12">卸载</a></li>
+      <li><a href="#s13">硬件增强版</a></li>
     </ol>
   </nav>
 
@@ -192,6 +193,26 @@
 
       <div class="tip">
         <b>环境说明：</b>AI 识别与评分由公司内网服务器提供，请在能连通内网的环境使用。
+      </div>
+
+      <h3>两个版本</h3>
+      <div class="grid2">
+        <div class="card-mini">
+          <h4>标准版 <span class="pill off">浏览器插件</span></h4>
+          <p>只需安装 Chrome 扩展即可使用，开箱即用。</p>
+          <p>适合日常轻量使用。</p>
+        </div>
+        <div class="card-mini">
+          <h4>硬件增强版 <span class="pill ok">推荐 · 更稳定</span></h4>
+          <p>在标准版基础上，配套一个本地小工具（<code>BOSS助手.exe</code>）与 USB 硬件盒子。</p>
+          <p>点击由真实硬件设备发出，行为特征与人工操作一致，</p>
+          <p>长时间、高频率使用时<b>更稳定，触发平台风控的概率显著降低</b>。</p>
+          <p>适合每天大量筛选的使用场景。</p>
+        </div>
+      </div>
+
+      <div class="note">
+        <b>怎么选：</b>每天筛选 20 份以内，标准版足够；每天 30 份以上或长期使用，建议用硬件增强版。
       </div>
     </section>
 
@@ -307,7 +328,7 @@
         <li><code>⏸ 页面不可见，暂停中</code> —— 切走了标签页，切回来自动继续</li>
         <li><code>⏳ Boss限流，等待60秒...</code> —— 触发了平台限流，自动等待恢复</li>
         <li><code>⏰ 已到 22:02，自动停止</code> —— 到达停止时段</li>
-        <li><code>今日浏览100份已满</code> —— 达到每日上限</li>
+        <li><code>今日浏览XX份已满</code> —— 达到当日随机上限（45-55 份之间）</li>
       </ul>
 
       <div class="warn">
@@ -328,7 +349,8 @@
           <tr><td><b>随机读取顺序</b></td><td>每轮打乱列表顺序处理，不按列表挨着读，模拟真人浏览</td></tr>
           <tr><td><b>随机节奏</b></td><td>操作间隔随机化；每处理 5–9 份随机休息 20–60 秒</td></tr>
           <tr><td><b>限流自动等待</b></td><td>检测到「查看太频繁」提示时自动等待 40–90 秒，连续限流等待时间翻倍</td></tr>
-          <tr><td><b>每日上限</b></td><td>浏览 100 份 / 天、分享（邮件转发 / 求简历）100 次 / 天</td></tr>
+          <tr><td><b>每日上限</b></td><td>浏览 <b>45-55 份 / 天</b>、分享（邮件转发 / 求简历）50-70 次 / 天，<b>每天随机</b></td></tr>
+          <tr><td><b>连续工作保护</b></td><td>连续工作 <b>40-50 分钟</b>后<b>强制休息 10-20 分钟</b>（每次随机），面板显示倒计时</td></tr>
           <tr><td><b>DOM 特征伪装</b></td><td>注入页面的元素类名每次构建随机化，降低被识别的概率</td></tr>
         </tbody>
       </table>
@@ -479,6 +501,74 @@
         <li><code>chrome://extensions</code> → 找到本插件 → <b>移除</b></li>
         <li>如需彻底清除数据：Chrome 设置 → 隐私和安全 → 删除浏览数据 → 勾选「Cookie 及其他网站数据」（会清除 IndexedDB）</li>
       </ol>
+    </section>
+
+    <section id="s13">
+      <h2><span class="no">13</span>硬件增强版（推荐）</h2>
+
+      <p>硬件增强版在标准版基础上增加一个本地桥接工具 <code>BOSS助手.exe</code>，
+      把插件的点击操作交给 <b>USB 硬件设备</b>发出，而不是由脚本模拟。
+      平台收到的鼠标事件与真人操作完全一致，长时间、高频使用时<b>稳定性明显更好</b>。</p>
+
+      <h3>13.1 需要准备什么</h3>
+      <table>
+        <thead><tr><th>物品</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><b>USB 硬件键鼠盒子</b></td><td>易键鼠类设备，主控端插本机</td></tr>
+          <tr><td><code>BOSS助手.exe</code></td><td>桥接工具，随安装包提供</td></tr>
+          <tr><td><code>msdk.dll</code></td><td>厂商驱动库，必须与 exe 放在同一目录</td></tr>
+          <tr><td>Chrome 扩展</td><td>同一个安装包，无需额外配置</td></tr>
+        </tbody>
+      </table>
+
+      <h3>13.2 部署步骤</h3>
+      <ol>
+        <li><b>连接硬件</b>：把盒子插到本机 USB 口。打开「设备管理器」，应能看到
+            <code>VID_C216 / PID_0301</code> 的 HID 设备。</li>
+        <li><b>确认 hidserv 服务</b>：以管理员身份运行厂商提供的
+            <code>start_hidserv.bat</code>（作用是启用并启动系统的 hidserv 服务）。</li>
+        <li><b>放置文件</b>：把 <code>BOSS助手.exe</code> 和 <code>msdk.dll</code>
+            放在<b>同一个文件夹</b>里（路径随意，例如 <code>D:\BOSS助手\</code>）。</li>
+        <li><b>启动服务</b>：双击 <code>BOSS助手.exe</code>，会弹出黑色窗口：</li>
+      </ol>
+      <pre>[OK] 硬件设备已连接: 端口=1 屏幕=[1920, 1080] 绝对移动=True
+[OK] 监听 http://127.0.0.1:18732
+     浏览器扩展会自动探测。此窗口请保持运行，关闭即停止服务。</pre>
+
+      <div class="warn">
+        <b>这个窗口不能关。</b>可以最小化，但关闭窗口就等于停止服务。<br>
+        扩展检测不到服务时会自动退回普通模式——功能照常，只是稳定性优势没有了。
+      </div>
+
+      <h3>13.3 开机自启（可选）</h3>
+      <p>把 <code>BOSS助手.exe</code> 的<b>快捷方式</b>放进这个目录，以后开机自动运行：</p>
+      <pre>C:\Users\你的用户名\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup</pre>
+
+      <h3>13.4 验证是否生效</h3>
+      <ol>
+        <li>服务窗口显示 <code>[OK] 硬件设备已连接</code></li>
+        <li>浏览器访问 <code>http://127.0.0.1:18732/geometry</code>，
+            能返回窗口信息（如 <code>{"ok": true, ...}</code>）</li>
+        <li>插件跑一份简历，观察<b>鼠标指针是否真的移动到按钮上</b>——
+            硬件模式下你能看到指针在屏幕上移动</li>
+      </ol>
+
+      <div class="tip">
+        <b>使用建议：</b>运行期间把 Chrome 放在<b>主显示器</b>，不要被其他窗口遮挡。
+        硬件点击依赖窗口位置计算，遮挡会导致点到别的窗口上。
+      </div>
+
+      <h3>13.5 常见问题</h3>
+      <table>
+        <thead><tr><th>现象</th><th>处理</th></tr></thead>
+        <tbody>
+          <tr><td>提示「未找到易键鼠设备」</td><td>检查盒子是否插好、设备管理器有无 <code>VID_C216/PID_0301</code>、<code>hidserv</code> 服务是否运行</td></tr>
+          <tr><td>提示「找不到 msdk.dll」</td><td>把 <code>msdk.dll</code> 放到 exe 同目录</td></tr>
+          <tr><td>鼠标不动，但功能正常</td><td>服务没启动或被关闭了，扩展已自动退回普通模式</td></tr>
+          <tr><td>点到了错误位置</td><td>Chrome 窗口被遮挡或不在主屏，把它移到主显示器最前</td></tr>
+          <tr><td>和 vitmouse 等其他工具冲突</td><td>同一时间只能有一个程序占用硬件盒子，关掉另一个</td></tr>
+        </tbody>
+      </table>
     </section>
 
   </main>

@@ -81,6 +81,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Pro 版激活码
   if ('$$IS_PAID$$' === 'true') {
     document.getElementById('proActivation').style.display = '';
+    // 硬件增强版说明（增值服务，仅在商店版展示）
+    var hwNote = document.getElementById('hwEnhanced');
+    if (hwNote) hwNote.style.display = '';
     var activateBtn = document.getElementById('activateBtn');
     var activateCode = document.getElementById('activateCode');
     var activateMsg = document.getElementById('activateMsg');

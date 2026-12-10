@@ -39,8 +39,24 @@ function protectSendMessage(msg, callback) {
 }
 
 // ====== 每日用量限制 ======
-const DAILY_BROWSE_LIMIT = 60;
-const DAILY_SHARE_LIMIT = 100;
+// ★ 每日上限不写死：按日期生成稳定的伪随机值（同一天内多次运行保持一致）
+function _dailySeed(str) {
+  var h = 0;
+  for (var i = 0; i < str.length; i++) h = ((h << 5) - h + str.charCodeAt(i)) | 0;
+  return h >>> 0;
+}
+function _dailyRand(key, min, max) {
+  var d = new Date();
+  var seed = _dailySeed(d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate() + '|' + key);
+  // xorshift32 混淆：打散相邻日期的相关性，避免结果呈现交替规律
+  seed ^= seed << 13; seed >>>= 0;
+  seed ^= seed >>> 17;
+  seed ^= seed << 5;  seed >>>= 0;
+  return min + (seed % (max - min + 1));
+}
+// 每天随机：浏览 45-55 份、分享 50-70 次
+function getDailyBrowseLimit() { return _dailyRand('browse', 45, 55); }
+function getDailyShareLimit() { return _dailyRand('share', 50, 70); }
 
 function todayKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate(); }
 
@@ -309,7 +325,7 @@ async function extractFullResumeContent(doc = document, resumeId = '') {
       }
 
       // 继续等待
-      await new Promise(resolve => setTimeout(resolve, 500));
+      await humanDelay(380, 780);
       extractionWaitTime += 500;
       console.log(`正在等待简历数据挂载... (${extractionWaitTime}ms)`);
     }
@@ -538,22 +554,22 @@ async function captureShareCardImage(doc) {
   try {
     const shareBtn = findShareButton(doc);
     if (!shareBtn) return null;
-    shareBtn.click();
-    await new Promise(r => setTimeout(r, 800));
+    await smartClick(shareBtn);
+    await humanDelay(600, 1200);
 
     // 点"转发至其他"取卡片弹窗图
     const allOptions = getShareOptions();
     const otherOpt = allOptions.find(el => el.textContent.includes('转发至其他'));
     if (otherOpt) {
-      otherOpt.click();
-      await new Promise(r => setTimeout(r, 1000));
+      await smartClick(otherOpt);
+      await humanDelay(750, 1500);
       const ss = await captureVisibleTab();
       // 关闭两弹窗
       const cx = document.querySelector('.boss-popup__close i, .boss-popup__close, [class*="close"] i');
-      if (cx) { cx.click(); await new Promise(r => setTimeout(r, 300)); }
-      shareBtn.click();
+      if (cx) { await smartClick(cx); await new Promise(r => setTimeout(r, 300)); }
+      await smartClick(shareBtn);
       await new Promise(r => setTimeout(r, 300));
-      if (cx) { cx.click(); await new Promise(r => setTimeout(r, 300)); }
+      if (cx) { await smartClick(cx); await new Promise(r => setTimeout(r, 300)); }
       return ss; // 返回整页截图作为卡片图
     }
     return null;
@@ -623,7 +639,7 @@ async function captureCardOnly(doc) {
 
     // 2. 点转发→弹窗
     await closeAllShareBoxes(); // 再确认一次没有残留
-    btn.click();
+    await smartClick(btn);
     await new Promise(function(r){setTimeout(r,800)});
 
     // 3. 找"转发至其他"并点击（显示分享卡片）— 递归搜主文档+iframe
@@ -631,7 +647,7 @@ async function captureCardOnly(doc) {
     var opts=shareBox?shareBox.querySelectorAll('.item-content, .nav-list .item'):document.querySelectorAll('.c-share-box .item-content, .c-share-box .nav-list .item');
     if(!opts||!opts.length){var ll=(shareBox||document).querySelector('.left-list');opts=ll?ll.querySelectorAll('.item'):[]}
     var other=Array.from(opts).find(function(el){return el.textContent.includes('转发至其他')});
-    if(other){other.click();await new Promise(function(r){setTimeout(r,900)})}
+    if(other){await smartClick(other);await new Promise(function(r){setTimeout(r,900)})}
 
     // 4. ★ 等新图生成——BOSS 缓存旧卡片，需确认是当前简历的图（非上一次截的）
     var cardImage = null;
@@ -671,8 +687,9 @@ async function generateShareLink(doc = document) {
   try {
     // ★ 每日分享限制
     const sc2 = await getDailyCounts();
-    if (sc2.share >= DAILY_SHARE_LIMIT) {
-      showPanelMsg('今日分享'+DAILY_SHARE_LIMIT+'次已满');
+    var _shareLimit = getDailyShareLimit();
+    if (sc2.share >= _shareLimit) {
+      showPanelMsg('今日分享'+_shareLimit+'次已满');
       return {shareLink:null,shareCardImage:null};
     }
 
@@ -711,11 +728,11 @@ async function generateShareLink(doc = document) {
     }
     // ★ 关旧分享弹窗后再打开新的
     await closeAllShareBoxes();
-    shareButton.click();
+    await smartClick(shareButton);
 
     // 等待分享弹窗出现
     console.log('等待分享弹窗出现...');
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await humanDelay(750, 1500);
 
     // 查找转发选项 ★ 从当前激活的 c-share-box 内查找
     var _stk2 = function(el) { var z=0,p=el; while(p&&p!==document.body){ var zi=parseInt(getComputedStyle(p).zIndex,10); if(!isNaN(zi))z=Math.max(z,zi); p=p.parentElement; } return z; };
@@ -749,8 +766,8 @@ async function generateShareLink(doc = document) {
     let cardImage = null;
     const shareToOtherOption = Array.from(allOptions).find(el => el.textContent.includes('转发至其他'));
     if (shareToOtherOption) {
-      shareToOtherOption.click();
-      await new Promise(r => setTimeout(r, 700));
+      await smartClick(shareToOtherOption);
+      await humanDelay(520, 1050);
       // 轮询等卡片图片生成（从当前激活 shareBox 读，避免堆叠弹窗错人）
       for (let t = 0; t < 12; t++) {
         const imgEl = (activeShareBox || document).querySelector('img.share-image, .share-image');
@@ -792,10 +809,10 @@ async function generateShareLink(doc = document) {
     if (!dingTalkOption) {
       console.warn('[分享] 左侧菜单不可见，关闭卡片重试...');
       var cx = (activeShareBox||document).querySelector('.boss-popup__close i, [class*="close"] i');
-      if (cx) { cx.click(); await new Promise(r => setTimeout(r, 300)); }
+      if (cx) { await smartClick(cx); await new Promise(r => setTimeout(r, 300)); }
       await closeAllShareBoxes();
-      shareButton.click();
-      await new Promise(r => setTimeout(r, 800));
+      await smartClick(shareButton);
+      await humanDelay(600, 1200);
       activeShareBox = _findRecursive('.c-share-box', document); // 重新找激活弹窗
       allOptions = (activeShareBox||document).querySelectorAll('.item-content, .nav-list .item');
       if (!allOptions || !allOptions.length) {
@@ -805,8 +822,8 @@ async function generateShareLink(doc = document) {
       dingTalkOption = Array.from(allOptions).find(el => el.textContent.includes('邮件转发'));
     }
     if (!dingTalkOption) throw new Error('未找到邮件转发选项');
-    dingTalkOption.click();
-    await new Promise(resolve => setTimeout(resolve, 500));
+    await smartClick(dingTalkOption);
+    await humanDelay(380, 780);
     const emailInput = (activeShareBox||document).querySelector('input[placeholder*="邮箱"], input[placeholder*="邮件"], input[type="text"]')
       || Array.from((activeShareBox||document).querySelectorAll('input[type="text"]')).find(i => i.offsetParent && i.closest('[class*="popup"],[class*="dialog"],[class*="modal"]'));
     if (!emailInput) throw new Error('未找到邮箱输入框');
@@ -814,7 +831,7 @@ async function generateShareLink(doc = document) {
     emailInput.value = forwardEmail || 'hr@example.com';
     emailInput.dispatchEvent(new Event('input', { bubbles: true }));
     emailInput.dispatchEvent(new Event('change', { bubbles: true }));
-    await new Promise(r => setTimeout(r, 500));
+    await humanDelay(380, 780);
 
     // 从邮箱框逐层向上找父容器，在每层里找可见的"转发"按钮（一定在同一弹窗内）
     let forwardBtn = null;
@@ -826,7 +843,7 @@ async function generateShareLink(doc = document) {
       node = node.parentElement;
     }
     if (!forwardBtn) throw new Error('未找到弹窗内的转发按钮');
-    forwardBtn.click();
+    await smartClick(forwardBtn);
     console.log('已点击弹窗转发按钮');
     await new Promise(r => setTimeout(r, 2000));
 
@@ -2365,6 +2382,11 @@ function isStopHourNow() {
   return (now.getHours() * 60 + now.getMinutes()) >= (22 * 60 + 2);
 }
 
+// 同步取一个随机毫秒数（用于 setTimeout(..., ms) 场景）
+function humanDelayMs(min, max) {
+  return Math.round(min + Math.random() * (max - min));
+}
+
 // 非均匀随机延迟：基础区间 + 10% 概率额外拖长（模拟走神/看内容）
 function humanDelay(min, max) {
   var d = min + Math.random() * (max - min);
@@ -2453,11 +2475,42 @@ function heartbeatAnalysisLock() {
   } catch (e) {}
 }
 
-// 统一守卫：心跳 + 22:02 停止 + 可见性暂停
+// ★ 连续工作时长保护：真人不会一口气干几个小时
+// 每次会话随机：连续工作 40-50 分钟 → 休息 10-20 分钟
+var _sessionStartAt = 0;
+var _sessionMaxMs = 45 * 60 * 1000;   // 默认值，resetSessionTimer 时重新随机
+var _forcedRestMs = 15 * 60 * 1000;
+
+// 每轮分析开始时调用，重置连续工作计时并随机本次的节奏参数
+function resetSessionTimer() {
+  _sessionStartAt = Date.now();
+  _sessionMaxMs = (40 + Math.floor(Math.random() * 11)) * 60 * 1000;   // 40-50 分钟
+  _forcedRestMs = (10 + Math.floor(Math.random() * 11)) * 60 * 1000;   // 10-20 分钟
+}
+
+async function maybeForcedRest() {
+  if (!_sessionStartAt) { _sessionStartAt = Date.now(); return; }
+  if (!isAnalyzing) return;
+  if (Date.now() - _sessionStartAt < _sessionMaxMs) return;
+
+  showPanelMsg('💤 已连续工作 ' + Math.round(_sessionMaxMs / 60000) + ' 分钟，强制休息 ' + Math.round(_forcedRestMs / 60000) + ' 分钟');
+  var restEnd = Date.now() + _forcedRestMs;
+  while (Date.now() < restEnd && isAnalyzing) {
+    if (isStopHourNow()) { isAnalyzing = false; return; }
+    var remain = Math.max(1, Math.ceil((restEnd - Date.now()) / 60000));
+    showPanelMsg('💤 强制休息中，剩余约 ' + remain + ' 分钟（如需立即停止请按 ESC）');
+    await new Promise(function (r) { setTimeout(r, 30000); });
+  }
+  _sessionStartAt = Date.now();
+  if (isAnalyzing) showPanelMsg('▶ 休息结束，继续');
+}
+
+// 统一守卫：心跳 + 22:02 停止 + 可见性暂停 + 连续工作时长
 async function humanGuard() {
   heartbeatAnalysisLock();
   if (shouldStopByWorkTime()) return true;
   await waitWhileHidden();
+  await maybeForcedRest();
   return false;
 }
 
@@ -2468,19 +2521,20 @@ function pickPostActions(opts) {
   var r = Math.random();
   var fav = false, greet = false;
   if (opts.wantFavorite && opts.wantGreet) {
-    // 大部分情况只做其中一个
-    if (r < 0.45) fav = true;
-    else if (r < 0.80) greet = true;
-    else if (r < 0.93) { fav = true; greet = true; }
-    // 剩下 7% 什么都不做（真人也会只看看不操作）
+    // 大部分情况只做其中一个，且主动打招呼的比例刻意压低
+    // （打招呼是最重的主动行为，真人不会对半数达标候选人开口）
+    if (r < 0.42) fav = true;
+    else if (r < 0.60) greet = true;
+    else if (r < 0.68) { fav = true; greet = true; }
+    // 剩下 32% 只看不操作（真人也会筛完不动手）
   } else if (opts.wantFavorite) {
-    fav = r < 0.85;
+    fav = r < 0.78;
   } else if (opts.wantGreet) {
-    greet = r < 0.5;
+    greet = r < 0.35;
   }
   // 连续多份都做全套时，强制打散
   if (fav && greet) {
-    if (++_fullActionBurst > 2) { if (Math.random() < 0.5) greet = false; else fav = false; }
+    if (++_fullActionBurst > 1) { if (Math.random() < 0.5) greet = false; else fav = false; }
   } else {
     _fullActionBurst = Math.max(0, _fullActionBurst - 1);
   }
@@ -2780,7 +2834,7 @@ async function closeResume(doc = document) {
       dd.querySelector('.dialog-close') ||
       dd.querySelector('.new-resume-online-main-ui .close-btn') ||
       dd.querySelector('.resume-common-wrap .close');
-    if (btn && btn.offsetParent) { btn.click(); await new Promise(r => setTimeout(r, 500)); console.log('已关闭简历弹窗'); return; }
+    if (btn && btn.offsetParent) { await smartClick(btn); await humanDelay(380, 780); console.log('已关闭简历弹窗'); return; }
   }
   console.log('未找到可关闭的弹窗');
 }
@@ -2812,9 +2866,9 @@ async function favoriteResume(doc = document) {
 
     // 如果找到按钮且未被激活，点击它
     if (favoriteButton && !favoriteButton.classList.contains('active')) {
-      favoriteButton.click();
+      await smartClick(favoriteButton);
       console.log('已点击收藏按钮');
-      await new Promise(resolve => setTimeout(resolve, 500));
+      await humanDelay(380, 780);
       return true;
     } else if (!favoriteButton) {
       // DOM按钮未找到，尝试Canvas模拟点击方案
@@ -2863,7 +2917,7 @@ async function favoriteResume(doc = document) {
             canvas.dispatchEvent(canvasEvent);
             console.log('[收藏] 已在body和canvas上触发点击');
 
-            await new Promise(resolve => setTimeout(resolve, 500));
+            await humanDelay(380, 780);
 
             // 检查是否收藏成功
             const afterFavorited = await isResumeFavorited(doc);
@@ -3013,9 +3067,9 @@ async function sendGreeting(doc = document, resumeId = '') {
         return false;
       }
 
-      greetButton.click();
+      await smartClick(greetButton);
       console.log('已点击联系Ta按钮，类名:', greetButton.className);
-      await new Promise(resolve => setTimeout(resolve, 1200)); // 等待弹窗出现
+      await humanDelay(900, 1800); // 等待弹窗出现
 
       // 畅聊卡场景：点击后可能直接弹"使用成功/已为您发起沟通"，点"关闭"（不点"查看对话"避免跳转）
       const successDocs = [greetDoc, document];
@@ -3030,10 +3084,10 @@ async function sendGreeting(doc = document, resumeId = '') {
         if (box) {
           const closeBtn = Array.from(box.querySelectorAll('button, .btn, span, i, [class*="close"]'))
             .find(b => /^关闭$/.test((b.innerText || '').trim()) || /close/i.test(b.className || ''));
-          if (closeBtn) closeBtn.click();
+          if (closeBtn) await smartClick(closeBtn);
           console.log('畅聊卡使用成功，已关闭弹窗');
           showPanelMsg('畅聊卡已发起沟通');
-          await new Promise(r => setTimeout(r, 400));
+          await humanDelay(300, 620);
           return true;
         }
       }
@@ -3051,9 +3105,9 @@ async function sendGreeting(doc = document, resumeId = '') {
         greetDoc?.querySelector('.btn-sure-v2');
 
       if (sendButton) {
-        sendButton.click();
+        await smartClick(sendButton);
         console.log('已发送联系Ta消息，发送按钮类名:', sendButton.className);
-        await new Promise(resolve => setTimeout(resolve, 500));
+        await humanDelay(380, 780);
         return true;
       } else {
         console.log('未找到发送按钮，可能已直接发送或不需要二次确认');
@@ -3121,9 +3175,9 @@ async function sendGreetingFromList(doc = document, resumeId = '') {
     }
 
     if (greetBtn) {
-      greetBtn.click();
+      await smartClick(greetBtn);
       console.log('列表页兜底联系Ta已点击:', greetBtn.className);
-      await new Promise(resolve => setTimeout(resolve, 500));
+      await humanDelay(380, 780);
       return true;
     }
   } catch (e) {
@@ -3325,14 +3379,18 @@ async function clickElement(element, view) {
       element.style.position = '';
     }, 500);
     
-    // 规避 CSP 报错：如果是 javascript: 链接，先移除 href 属性再点击
-    const href = element.getAttribute('href');
-    if (href && href.startsWith('javascript:')) {
-      element.removeAttribute('href');
-      element.click();
-      element.setAttribute('href', href);
+    // ★ 统一点击：优先硬件键鼠（isTrusted=true，规避 99004），不可用时降级 JS click
+    if (typeof smartClick === 'function') {
+      await smartClick(element);
     } else {
-      element.click();
+      const href = element.getAttribute('href');
+      if (href && href.startsWith('javascript:')) {
+        element.removeAttribute('href');
+        element.click();
+        element.setAttribute('href', href);
+      } else {
+        element.click();
+      }
     }
 
     await humanDelay(900, 1600);
@@ -3385,7 +3443,11 @@ async function closeAllShareBoxes() {
       if (!dd || !dd.querySelectorAll) continue;
       var btns = dd.querySelectorAll(sel);
       for (var i = 0; i < btns.length; i++) {
-        if (btns[i].offsetParent !== null) { btns[i].click(); closed++; }
+        if (btns[i].offsetParent !== null) {
+          await smartClick(btns[i]); closed++;
+          // ★ 规避 99005（50ms 内连击 10 次告警）：批量连点之间留间隔
+          if (i < btns.length - 1) await new Promise(function(r){ setTimeout(r, humanDelayMs(120, 380)); });
+        }
       }
     }
     if (closed > 0) await new Promise(function(r) { setTimeout(r, 400); });
@@ -3409,7 +3471,7 @@ async function closeAllShareBoxes() {
           var _p = boxes[j].parentElement;
           for (var _up = 0; _up < 4 && _p; _up++) {
             var _cb = _p.querySelector('.boss-popup__close, .iboss-close, .dialog-close, .icon-close');
-            if (_cb && _isVis(_cb) && _cb.click) { _cb.click(); await new Promise(function(r){setTimeout(r,250)}); break; }
+            if (_cb && _isVis(_cb) && _cb.click) { await smartClick(_cb); await new Promise(function(r){setTimeout(r,humanDelayMs(180,420))}); break; }
             _p = _p.parentElement;
           }
           if (boxes[j].parentNode) { boxes[j].parentNode.removeChild(boxes[j]); removed++; }
@@ -3535,7 +3597,7 @@ async function closeAllShareBoxes() {
           var txt = (b.innerText || '').slice(0, 500);
           if (!/转发至其他|邮件转发|站内同事/.test(txt)) continue;
           var cb = b.querySelector('.boss-popup__close, .iboss-close, .dialog-close, .icon-close, .close');
-          if (cb && cb.click) { cb.click(); closed2++; }
+          if (cb && cb.click) { await smartClick(cb); closed2++; }
         } catch(e) {}
       }
     }
@@ -3576,7 +3638,7 @@ async function handleSearchPageAnalysis(button) {
   let dialogTimeoutCheck;
 
   let consecutiveScrollsWithoutNewProcessing = 0; // 新增：连续滚动但未处理新简历的计数器
-  const MAX_CONSECUTIVE_SCROLLS_WITHOUT_PROCESSING = 3; // 新增：最大允许的连续空滚动次数
+  const MAX_CONSECUTIVE_SCROLLS_WITHOUT_PROCESSING = 2 + Math.floor(Math.random() * 3); // 2-4，每次会话随机
 
   while (isAnalyzing) {
     // ★ 22:02 后停止 / 页面不可见时暂停
@@ -3646,8 +3708,9 @@ async function handleSearchPageAnalysis(button) {
 
       // ★ 每日浏览限制：已达上限则停止
       const dc = await getDailyCounts();
-      if (dc.browse >= DAILY_BROWSE_LIMIT) {
-        showPanelMsg('今日浏览'+DAILY_BROWSE_LIMIT+'份已满，停止');
+      var _browseLimit = getDailyBrowseLimit();
+      if (dc.browse >= _browseLimit) {
+        showPanelMsg('今日浏览'+_browseLimit+'份已满，停止');
         isAnalyzing = false;
         return;
       }
@@ -3942,8 +4005,9 @@ async function handleChatPageAnalysis(button) {
     if (await humanGuard()) break;
     // ★ 每日浏览限制
     var dc2 = await getDailyCounts();
-    if (dc2.browse >= DAILY_BROWSE_LIMIT) {
-      showPanelMsg('今日浏览'+DAILY_BROWSE_LIMIT+'份已满，停止');
+    var _browseLimit2 = getDailyBrowseLimit();
+    if (dc2.browse >= _browseLimit2) {
+      showPanelMsg('今日浏览'+_browseLimit2+'份已满，停止');
       isAnalyzing = false; return;
     }
     // 检测付费墙弹窗
@@ -4054,9 +4118,9 @@ async function handleChatPageAnalysis(button) {
 
         // 点击列表项打开对话（优先点 item 本身，兜底用 id 选择器）
         var clickTarget = item.querySelector('.geek-item-top') || item;
-        if (clickTarget) { clickTarget.click(); }
-        else { var byId = document.querySelector('#_' + rawId) || document.querySelector(`#_${resumeId}-0`); if (byId) byId.click(); }
-        await new Promise(resolve => setTimeout(resolve, 500));
+        if (clickTarget) { await smartClick(clickTarget); }
+        else { var byId = document.querySelector('#_' + rawId) || document.querySelector(`#_${resumeId}-0`); if (byId) await smartClick(byId); }
+        await humanDelay(380, 780);
 
         // 等待对话框出现
         const conversationBox = await waitForElement('.chat-conversation', 5000);
@@ -4316,7 +4380,7 @@ async function handleChatPageAnalysis(button) {
       await autoScroll(scrollContainer);
 
       // 等待新内容加载
-      await new Promise(resolve => setTimeout(resolve, 3000));
+      await humanDelay(2300, 4200);
 
       // 检查是否有新的简历加载
       const newItems = document.querySelectorAll('.user-list .geek-item, .user-list.b-scroll-stable .geek-item');
@@ -4324,7 +4388,7 @@ async function handleChatPageAnalysis(button) {
         console.log('没有新的简历加载，可能已到达底部');
         // 再尝试滚动一次确认
         await autoScroll(scrollContainer);
-        await new Promise(resolve => setTimeout(resolve, 3000));
+        await humanDelay(2300, 4200);
 
         const finalCheck = document.querySelectorAll('.user-list .geek-item, .user-list.b-scroll-stable .geek-item');
         if (finalCheck.length === newItems.length) {
@@ -4370,7 +4434,7 @@ async function handleChatResumeDownload() {
     var filterSpans = Array.from(document.querySelectorAll('.chat-message-filter span,.chat-message-filter-right span,.chat-label-top span,.filter-tab span'));
     var allTab = filterSpans.find(function(s){ var t=(s.textContent||'').trim(); return t==='全部'||t==='所有'||t==='不限'; });
     if (allTab && !allTab.classList.contains('active')) {
-      allTab.click();
+      await smartClick(allTab);
       debugLog('[下载] 已切换到"全部"筛选');
       await sleep(1000);
     } else { debugLog('[下载] 筛选: '+(allTab?(allTab.classList.contains('active')?'已是全部':'未找到active'):'未找到全部标签')); }
@@ -4409,7 +4473,7 @@ async function handleChatResumeDownload() {
       }
 
       try {
-        it.click(); await sleep(1200);
+        await smartClick(it); await sleep(1200);
         try { await waitForElement('.resume-btn-content', 5000); } catch(e) {}
         await sleep(500);
 
@@ -4418,7 +4482,7 @@ async function handleChatResumeDownload() {
         if (fb.classList.contains('disabled')) { skips++; setS('跳过'+nm+'(附件disabled) | 下'+dls+' 跳'+skips); debugLog('跳过 '+nm+': 附件disabled'); continue; }
 
         debugLog('点击附件按钮: '+nm);
-        fb.click(); await sleep(3000);
+        await smartClick(fb); await sleep(3000);
 
         // ★ 点附件弹窗里的下载图标（.attachment-resume-btns 最后一个 .icon-content）
         var dlBtn = null;
@@ -4518,7 +4582,7 @@ async function handleChatResumeDownload() {
 
         // 关弹窗：.boss-dialog__body > .close-btn 或 .new-resume-online-main-ui > .close-btn
         var cb = document.querySelector('.boss-dialog__body .close-btn,.new-resume-online-main-ui .close-btn,.resume-recommend .close-btn,.close-btn');
-        if (cb) { cb.click(); await sleep(500); }
+        if (cb) { await smartClick(cb); await sleep(500); }
       } catch(e) { console.warn('[下载]', nm, e.message); }
       await sleep(2000 + Math.random() * 2000);
     }
@@ -4544,7 +4608,7 @@ async function handleChatResumeCollection() {
     var filterSpans = Array.from(document.querySelectorAll('.chat-message-filter span, .chat-message-filter-right span, .chat-label-top span'));
     var unread = filterSpans.find(function(s){ return (s.textContent||'').trim() === '未读'; });
     if (unread && !unread.classList.contains('active')) {
-      unread.click();
+      await smartClick(unread);
       console.log('[求简历] 已切到未读筛选');
       await sleep(1500);
     } else {
@@ -4565,8 +4629,9 @@ async function handleChatResumeCollection() {
     if (await humanGuard()) break;
     // 每日分享额度检查
     var dc = await getDailyCounts();
-    if (dc.share >= DAILY_SHARE_LIMIT) {
-      setStatus('今日分享额度('+DAILY_SHARE_LIMIT+')已满，停止');
+    var _shareLimit2 = getDailyShareLimit();
+    if (dc.share >= _shareLimit2) {
+      setStatus('今日分享额度('+_shareLimit2+')已满，停止');
       break;
     }
 
@@ -4589,7 +4654,7 @@ async function handleChatResumeCollection() {
 
       try {
         // 点开对话
-        item.click();
+        await smartClick(item);
         await sleep(1200);
         // 等对话详情/工具栏出现
         try { await waitForElement('.resume-btn-content, .operate-exchange-left, .chat-conversation', 5000); } catch(e) {}
@@ -4613,7 +4678,7 @@ async function handleChatResumeCollection() {
         var reqAvail = reqActive && !reqActive.classList.contains('disabled');
 
         if (reqAvail) {
-          reqActive.click();
+          await smartClick(reqActive);
           await sleep(800);
           // ★ 确认弹窗：搜 chat-tooltip / exchange-tooltip / popover / dialog 等多种容器
           var confirmed = false;
@@ -4627,7 +4692,7 @@ async function handleChatResumeCollection() {
             var okBtn = Array.from(boxes[b].querySelectorAll('button, span, a, div')).find(function(x){
               var t=(x.textContent||'').trim(); return (t==='确定'||t==='确认'||t==='是') && x.offsetParent!==null && !x.querySelector('*');
             });
-            if (okBtn) { okBtn.click(); confirmed = true; break; }
+            if (okBtn) { await smartClick(okBtn); confirmed = true; break; }
           }
           await sleep(800);
           requested++;
@@ -6004,7 +6069,11 @@ async function closeAllResumeDialogs(doc = document) {
       '.resume-common-wrap .close'
     );
     for (var b = 0; b < btns.length; b++) {
-      if (btns[b].offsetParent) { btns[b].click(); closed++; }
+      if (btns[b].offsetParent) {
+        await smartClick(btns[b]); closed++;
+        // ★ 规避 99005：批量连点之间留间隔
+        if (b < btns.length - 1) await new Promise(function(r){ setTimeout(r, humanDelayMs(120, 380)); });
+      }
     }
   }
   if (closed > 0) {
@@ -6053,7 +6122,7 @@ async function forceCloseResumeDialog(docs, maxRounds) {
         // 只点弹窗容器内部的关闭按钮
         var container = dlgs[j];
         var btn = container.querySelector('.dialog-close, .boss-popup__close, .boss-popup__wrapper .iboss-close, .boss-popup__wrapper .close, .iboss-close, .new-resume-online-main-ui .close-btn, .resume-common-wrap .close, .resume-recommend .close-btn, .attachment-view .close-btn, .close-btn');
-        if (btn && btn.offsetParent !== null) { try { btn.click(); } catch(e) {} }
+        if (btn && btn.offsetParent !== null) { try { await smartClick(btn); } catch(e) {} }
         // ESC 兜底
         try { container.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true })); } catch(e) {}
       }
@@ -6221,7 +6290,7 @@ async function closeInterferingPopups(doc = document) {
       const dialogText = (dialog.innerText || '').trim();
       const isRightsDialog = /权益不足|开聊权益|解锁|开通会员|购买权益/.test(dialogText);
       if (closeBtn && typeof closeBtn.click === 'function') {
-        closeBtn.click();
+        await smartClick(closeBtn);
         closedCount++;
         await new Promise(resolve => setTimeout(resolve, 80));
       } else if (isRightsDialog) {
